@@ -108,6 +108,12 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
           replacement: fileURLToPath(new URL("./src", import.meta.url)),
         },
         {
+          find: "@public",
+          replacement: fileURLToPath(
+            new URL("./src/apps/public", import.meta.url),
+          ),
+        },
+        {
           find: "@common",
           replacement: fileURLToPath(new URL("./src/common", import.meta.url)),
         },
