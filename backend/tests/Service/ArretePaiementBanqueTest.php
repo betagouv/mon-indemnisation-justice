@@ -5,6 +5,7 @@ namespace MonIndemnisationJustice\Tests\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
+use MonIndemnisationJustice\Entity\RequeteSignatureRequerant;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
@@ -37,8 +38,11 @@ class ArretePaiementBanqueTest extends KernelTestCase
 
     public function testNomDeLaBanqueConnu(): void
     {
-        $this->dossier->setReferenceBancaire(
-            ReferenceBancaire::depuisIban('FR7630006000011234567890189', 'Jean Dupont')->setNomBanque('Crédit Agricole')
+        $this->dossier->ajouterRequeteSignatureRequerant(
+            new RequeteSignatureRequerant()
+                ->setIdentifiantExterieur('test')
+                ->setReferenceBancaire(ReferenceBancaire::depuisIban('FR7630006000011234567890189', 'Jean Dupont')->setNomBanque('Crédit Agricole'))
+                ->setSignee()
         );
 
         $this->assertStringContainsString('ouvert à la banque Crédit Agricole.', $this->rendre());
@@ -46,8 +50,7 @@ class ArretePaiementBanqueTest extends KernelTestCase
 
     public function testBanqueInconnue(): void
     {
-        $this->dossier->setReferenceBancaire(null);
-
+        $this->assertNull($this->dossier->getReferenceBancaire());
         $this->assertStringContainsString('ouvert à la banque ?BANQUE?.', $this->rendre());
     }
 }

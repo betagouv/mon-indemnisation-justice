@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Entity\DocumentType;
 use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
+use MonIndemnisationJustice\Entity\RequeteSignatureRequerant;
 use MonIndemnisationJustice\Service\Banque\GenerateurReleveIdentiteBancaire;
 use MonIndemnisationJustice\Service\DocumentManager;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -59,7 +60,9 @@ class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
     public function testPrefereLeReleveGenere(): void
     {
         $referenceBancaire = ReferenceBancaire::depuisIban('FR7630004000031234567890143', 'Titulaire Genere')->setNomBanque('BNP Paribas');
-        $this->dossier->setReferenceBancaire($referenceBancaire);
+        $this->dossier->ajouterRequeteSignatureRequerant(
+            new RequeteSignatureRequerant()->setIdentifiantExterieur('test')->setReferenceBancaire($referenceBancaire)->setSignee()
+        );
         self::getContainer()->get(GenerateurReleveIdentiteBancaire::class)->generer($referenceBancaire, $this->dossier);
 
         $this->assertStringContainsString('Titulaire Genere', self::texte($this->contenuRibTransmis()));
@@ -67,7 +70,7 @@ class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
 
     public function testUtiliseLesRibTeleversesADefaut(): void
     {
-        $this->dossier->setReferenceBancaire(null);
+        $this->assertNull($this->dossier->getReferenceBancaire());
 
         $contenu = $this->contenuRibTransmis();
 
