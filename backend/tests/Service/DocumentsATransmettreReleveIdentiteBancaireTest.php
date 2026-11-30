@@ -40,8 +40,14 @@ class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
     private function contenuRibTransmis(): ?string
     {
         $zip = $this->documentManager->genererListeDocumentsATransmettre($this->dossier);
+        // Les entrées ajoutées ne sont lisibles qu'une fois l'archive écrite sur disque (libzip < 1.10, comme en CI)
+        $fichier = $zip->filename;
+        $zip->close();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($fichier, \ZipArchive::RDONLY));
         $contenu = $zip->getFromName(self::FICHIER_RIB);
         $zip->close();
+        unlink($fichier);
 
         return false !== $contenu ? $contenu : null;
     }
