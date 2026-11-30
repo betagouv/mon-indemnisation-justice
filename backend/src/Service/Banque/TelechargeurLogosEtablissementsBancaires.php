@@ -68,8 +68,9 @@ class TelechargeurLogosEtablissementsBancaires
     }
 
     /**
-     * Document XML bien formé dont la racine est `<svg>`. Le contenu n'est pas nettoyé : il est relu avant d'être
-     * versionné, puis vérifié par `bin/verifier-svg`.
+     * Un ficher SVG est considéré valide si c'est Document XML bien formé dont la racine est `<svg>`.
+     *
+     * Pour vérifier s'il ne contient pas de script superflu il faut lancer la commande `bin/verifier-svg`.
      */
     public static function estSvg(string $contenu): bool
     {

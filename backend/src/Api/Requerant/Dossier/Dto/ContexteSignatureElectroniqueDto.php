@@ -62,11 +62,11 @@ class ContexteSignatureElectroniqueDto
     }
 
     /**
-     * Reporte les coordonnées saisies sur la référence bancaire, créée si besoin.
+     * Crée la référence bancaire d'après les coordonnées saisies.
      */
-    public function appliquer(?ReferenceBancaire $referenceBancaire = null): ReferenceBancaire
+    public function versReferenceBancaire(): ReferenceBancaire
     {
-        $referenceBancaire ??= new ReferenceBancaire($this->type, trim($this->titulaireDuCompte));
+        $referenceBancaire = new ReferenceBancaire($this->type, trim($this->titulaireDuCompte));
 
         if (TypeReferenceBancaire::RIB === $this->type) {
             $referenceBancaire->definirRib($this->codeBanque, $this->codeGuichet, $this->numeroCompte, $this->cleRib);

@@ -189,8 +189,8 @@ class PrevisualiserController extends AbstractController
     }
 
     /**
-     * Relevé d'identité bancaire de la référence bancaire du dossier ou, à défaut, d'un RIB d'exemple (option `?iban`
-     * pour un exemple saisi sous forme d'IBAN).
+     * Relevé d'identité bancaire de la référence bancaire du dossier (ou de sa requête de signature en cours) ou, à
+     * défaut, d'un RIB d'exemple (option `?iban` pour un exemple saisi sous forme d'IBAN).
      */
     #[IsGranted(Agent::ROLE_AGENT_DOSSIER)]
     #[Route('/reference-bancaire/{dossierId}', name: 'agent_beta_previsualiser_reference_bancaire', methods: ['GET'])]
@@ -201,7 +201,8 @@ class PrevisualiserController extends AbstractController
     ): Response {
         $this->toolbar?->setMode(WebDebugToolbarListener::DISABLED);
 
-        $referenceBancaire = $dossier->getReferenceBancaire();
+        // À défaut de signature, les coordonnées de la requête en cours
+        $referenceBancaire = $dossier->getReferenceBancaire() ?? $dossier->getRequeteSignatureRequerant()?->getReferenceBancaire();
 
         if (null === $referenceBancaire) {
             $titulaire = $dossier->getRequerantPersonne()?->getNomComplet() ?? 'Jean Dupont';

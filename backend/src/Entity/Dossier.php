@@ -98,13 +98,6 @@ class Dossier
     #[ORM\OrderBy(['dateCreation' => \SortDirection::Ascending])]
     protected Collection $requetesSignatureRequerant;
 
-    /**
-     * Coordonnées bancaires actuelles du compte sur lequel verser l'indemnisation.
-     */
-    #[ORM\ManyToOne(targetEntity: ReferenceBancaire::class)]
-    #[ORM\JoinColumn(name: 'reference_bancaire_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
-    protected ?ReferenceBancaire $referenceBancaire = null;
-
     public function __construct()
     {
         $this->brisPorte = new BrisPorte();
@@ -576,16 +569,28 @@ class Dossier
         return $this->requetesSignatureRequerant;
     }
 
-    public function getReferenceBancaire(): ?ReferenceBancaire
+    /**
+     * Requête de signature signée la plus récente, i.e. la dernière acceptation du requérant.
+     */
+    public function getDerniereRequeteSignatureRequerantSignee(): ?RequeteSignatureRequerant
     {
-        return $this->referenceBancaire;
+        foreach (array_reverse($this->requetesSignatureRequerant->toArray()) as $requete) {
+            if ($requete->estSignee()) {
+                return $requete;
+            }
+        }
+
+        return null;
     }
 
-    public function setReferenceBancaire(?ReferenceBancaire $referenceBancaire): Dossier
+    /**
+     * Coordonnées bancaires du compte sur lequel verser l'indemnisation : celles que le requérant a acceptées lors de
+     * sa dernière signature. Elles sont portées par chaque requête de signature, qui conserve ainsi les coordonnées avec
+     * lesquelles elle a été émise.
+     */
+    public function getReferenceBancaire(): ?ReferenceBancaire
     {
-        $this->referenceBancaire = $referenceBancaire;
-
-        return $this;
+        return $this->getDerniereRequeteSignatureRequerantSignee()?->getReferenceBancaire();
     }
 
     /**
