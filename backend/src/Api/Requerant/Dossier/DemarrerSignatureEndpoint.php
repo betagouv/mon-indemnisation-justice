@@ -2,12 +2,16 @@
 
 namespace MonIndemnisationJustice\Api\Requerant\Dossier;
 
+use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Requerant\Dossier\Dto\ContexteSignatureElectroniqueDto;
 use MonIndemnisationJustice\Api\Requerant\Dossier\Dto\DossierDto;
 use MonIndemnisationJustice\Api\Requerant\Voter\RequerantDossierVoter;
 use MonIndemnisationJustice\Entity\Dossier;
+use MonIndemnisationJustice\Entity\EtablissementBancaire;
 use MonIndemnisationJustice\Entity\EtatDossierType;
+use MonIndemnisationJustice\Entity\ReferenceBancaire;
 use MonIndemnisationJustice\Message\ActivationSignatureRequerant;
+use MonIndemnisationJustice\Message\GenerationReleveIdentiteBancaire;
 use MonIndemnisationJustice\Service\Signature\GestionnaireSignature;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,6 +28,7 @@ class DemarrerSignatureEndpoint
 {
     public function __construct(
         protected readonly GestionnaireSignature $gestionnaireSignature,
+        protected readonly EntityManagerInterface $em,
         protected readonly NormalizerInterface $normalizer,
     ) {
     }
@@ -48,13 +53,35 @@ class DemarrerSignatureEndpoint
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $requeteSignature = $this->gestionnaireSignature->initierSignatureRequerant($dossier);
-        $bus->dispatch(new ActivationSignatureRequerant(id: $requeteSignature->getId(), contexte: $contexte));
+        $referenceBancaire = $this->creerReferenceBancaire($contexte);
 
+        $requeteSignature = $this->gestionnaireSignature->initierSignatureRequerant($dossier);
+        $requeteSignature->setReferenceBancaire($referenceBancaire);
+        $this->em->flush();
+
+        // La déclaration d'acceptation et le relevé d'identité bancaire sont générés par le worker
+        $bus->dispatch(new ActivationSignatureRequerant(id: $requeteSignature->getId()));
+        $bus->dispatch(new GenerationReleveIdentiteBancaire(idReferenceBancaire: $referenceBancaire->getId(), idDossier: $dossier->getId()));
 
         return new JsonResponse(
             $this->normalizer->normalize(DossierDto::depuisDossier($requeteSignature->getDossier()), 'json'),
             Response::HTTP_OK
         );
+    }
+
+    /**
+     * Crée une nouvelle référence bancaire pour chaque requête de signature, afin que chacune conserve les coordonnées
+     * avec lesquelles elle a été émise.
+     */
+    protected function creerReferenceBancaire(ContexteSignatureElectroniqueDto $contexte): ReferenceBancaire
+    {
+        $referenceBancaire = $contexte->versReferenceBancaire();
+
+        $codeBanque = $referenceBancaire->getCodeBanque();
+        $referenceBancaire->setEtablissement(null !== $codeBanque ? $this->em->find(EtablissementBancaire::class, $codeBanque) : null);
+
+        $this->em->persist($referenceBancaire);
+
+        return $referenceBancaire;
     }
 }

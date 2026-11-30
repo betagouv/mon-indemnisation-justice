@@ -570,6 +570,30 @@ class Dossier
     }
 
     /**
+     * Requête de signature signée la plus récente, i.e. la dernière acceptation du requérant.
+     */
+    public function getDerniereRequeteSignatureRequerantSignee(): ?RequeteSignatureRequerant
+    {
+        foreach (array_reverse($this->requetesSignatureRequerant->toArray()) as $requete) {
+            if ($requete->estSignee()) {
+                return $requete;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Coordonnées bancaires du compte sur lequel verser l'indemnisation : celles que le requérant a acceptées lors de
+     * sa dernière signature. Elles sont portées par chaque requête de signature, qui conserve ainsi les coordonnées avec
+     * lesquelles elle a été émise.
+     */
+    public function getReferenceBancaire(): ?ReferenceBancaire
+    {
+        return $this->getDerniereRequeteSignatureRequerantSignee()?->getReferenceBancaire();
+    }
+
+    /**
      * Une (nouvelle) signature peut être démarrée s'il n'y en a pas encore, ou si l'actuelle est fermée.
      */
     public function peutDemarrerSignature(): bool
