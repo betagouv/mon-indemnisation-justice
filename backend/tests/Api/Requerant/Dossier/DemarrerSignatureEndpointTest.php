@@ -76,15 +76,16 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $dossier = $this->dossierEnBase();
-        $reference = $dossier->getReferenceBancaire();
+        // La requête de signature porte les coordonnées avec lesquelles elle a été émise
+        $reference = $dossier->getRequeteSignatureRequerant()->getReferenceBancaire();
         $this->assertSame(TypeReferenceBancaire::RIB, $reference->getType());
         $this->assertSame('00031', $reference->getCodeGuichet());
         $this->assertNull($reference->getIban());
         $this->assertSame('Monsieur Jean Dupont', $reference->getTitulaireDuCompte());
         // Établissement reconnu d'après le code banque
         $this->assertSame('30004', $reference->getEtablissement()?->getCodeBanque());
-        // La requête de signature conserve les coordonnées avec lesquelles elle a été émise
-        $this->assertSame($reference->getId()->toRfc4122(), $dossier->getRequeteSignatureRequerant()->getReferenceBancaire()->getId()->toRfc4122());
+        // Tant qu'elles n'ont pas été signées, ce ne sont pas encore les coordonnées du dossier
+        $this->assertNull($dossier->getReferenceBancaire());
 
         /** @var InMemoryTransport $transport */
         $transport = self::getContainer()->get('messenger.transport.async');
@@ -108,34 +109,17 @@ class DemarrerSignatureEndpointTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
 
-        $reference = $this->dossierEnBase()->getReferenceBancaire();
+        $reference = $this->dossierEnBase()->getRequeteSignatureRequerant()->getReferenceBancaire();
         $this->assertSame(TypeReferenceBancaire::IBAN, $reference->getType());
         $this->assertSame('DE89370400440532013000', $reference->getIban());
         $this->assertNull($reference->getEtablissement());
     }
 
-    public function testModifieLaReferenceNonUtiliseeParUneSignature(): void
-    {
-        $referenceExistante = ReferenceBancaire::depuisIban('FR7630006000011234567890189', 'Ancien titulaire');
-        $this->em->persist($referenceExistante);
-        $this->dossier->setReferenceBancaire($referenceExistante);
-        $this->em->flush();
-        $id = $referenceExistante->getId()->toRfc4122();
-
-        $this->demarrer(self::RIB);
-
-        $this->assertResponseIsSuccessful();
-        $reference = $this->dossierEnBase()->getReferenceBancaire();
-        $this->assertSame($id, $reference->getId()->toRfc4122());
-        $this->assertSame(TypeReferenceBancaire::RIB, $reference->getType());
-        $this->assertSame('Monsieur Jean Dupont', $reference->getTitulaireDuCompte());
-    }
-
-    public function testCreeUneNouvelleReferenceSiLaPrecedenteAServiAUneSignature(): void
+    public function testCreeUneNouvelleReferencePourChaqueSignature(): void
     {
         $this->demarrer(self::RIB);
         $dossier = $this->dossierEnBase();
-        $precedente = $dossier->getReferenceBancaire()->getId()->toRfc4122();
+        $precedente = $dossier->getRequeteSignatureRequerant()->getReferenceBancaire()->getId()->toRfc4122();
         // La signature précédente est annulée : une nouvelle peut être démarrée
         $dossier->getRequeteSignatureRequerant()->annuler();
         $this->em->flush();
@@ -143,9 +127,9 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->demarrer([...self::RIB, 'nomBanque' => 'Ma banque']);
 
         $this->assertResponseIsSuccessful();
-        $dossier = $this->dossierEnBase();
-        $this->assertNotSame($precedente, $dossier->getReferenceBancaire()->getId()->toRfc4122());
-        $this->assertSame('Ma banque', $dossier->getReferenceBancaire()->getNomBanque());
+        $reference = $this->dossierEnBase()->getRequeteSignatureRequerant()->getReferenceBancaire();
+        $this->assertNotSame($precedente, $reference->getId()->toRfc4122());
+        $this->assertSame('Ma banque', $reference->getNomBanque());
         $this->assertSame('BNP Paribas', $this->em->find(ReferenceBancaire::class, $precedente)->getNomBanque());
     }
 
@@ -154,6 +138,6 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->demarrer([...self::RIB, 'codeGuichet' => '', 'titulaireDuCompte' => '']);
 
         $this->assertResponseStatusCodeSame(422);
-        $this->assertNull($this->dossierEnBase()->getReferenceBancaire());
+        $this->assertNull($this->dossierEnBase()->getRequeteSignatureRequerant()?->getReferenceBancaire());
     }
 }

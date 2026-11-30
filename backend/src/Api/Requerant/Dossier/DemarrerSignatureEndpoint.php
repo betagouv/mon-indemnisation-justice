@@ -10,7 +10,6 @@ use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\EtablissementBancaire;
 use MonIndemnisationJustice\Entity\EtatDossierType;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
-use MonIndemnisationJustice\Entity\RequeteSignatureRequerant;
 use MonIndemnisationJustice\Message\ActivationSignatureRequerant;
 use MonIndemnisationJustice\Message\GenerationReleveIdentiteBancaire;
 use MonIndemnisationJustice\Service\Signature\GestionnaireSignature;
@@ -54,7 +53,7 @@ class DemarrerSignatureEndpoint
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $referenceBancaire = $this->enregistrerReferenceBancaire($dossier, $contexte);
+        $referenceBancaire = $this->creerReferenceBancaire($contexte);
 
         $requeteSignature = $this->gestionnaireSignature->initierSignatureRequerant($dossier);
         $requeteSignature->setReferenceBancaire($referenceBancaire);
@@ -71,22 +70,16 @@ class DemarrerSignatureEndpoint
     }
 
     /**
-     * Met à jour la référence bancaire actuelle du dossier tant qu'aucune requête de signature n'y est rattachée ; sinon
-     * en crée une nouvelle, pour que chaque requête passée conserve les coordonnées avec lesquelles elle a été émise.
+     * Crée une nouvelle référence bancaire pour chaque requête de signature, afin que chacune conserve les coordonnées
+     * avec lesquelles elle a été émise.
      */
-    protected function enregistrerReferenceBancaire(Dossier $dossier, ContexteSignatureElectroniqueDto $contexte): ReferenceBancaire
+    protected function creerReferenceBancaire(ContexteSignatureElectroniqueDto $contexte): ReferenceBancaire
     {
-        $actuelle = $dossier->getReferenceBancaire();
-        $estDejaUtilisee = null !== $actuelle && $dossier->getRequetesSignatureRequerant()->exists(
-            fn (int $index, RequeteSignatureRequerant $requete) => $requete->getReferenceBancaire() === $actuelle
-        );
-
-        $referenceBancaire = $contexte->appliquer($estDejaUtilisee ? null : $actuelle);
+        $referenceBancaire = $contexte->versReferenceBancaire();
 
         $codeBanque = $referenceBancaire->getCodeBanque();
         $referenceBancaire->setEtablissement(null !== $codeBanque ? $this->em->find(EtablissementBancaire::class, $codeBanque) : null);
 
-        $dossier->setReferenceBancaire($referenceBancaire);
         $this->em->persist($referenceBancaire);
 
         return $referenceBancaire;

@@ -14,12 +14,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *   la commande `mij:etablissements-bancaires:telecharger-logos`
  *
  * Le fichier par défaut, `ressources/etablissements-bancaires.csv`, est constitué à partir de la liste publique
- * https://www.meilleure-banque.com/liste-code-banque : il n'existe pas de base ouverte officielle des codes banque
- * (le fichier FIB de la Banque de France est sur abonnement).
+ * https://www.meilleure-banque.com/liste-code-banque (il n'existe pas de base ouverte officielle des codes banque).
  */
 class FichierEtablissementsBancaires
 {
-    public const COLONNES = ['code_banque', 'nom', 'logo_url', 'logo'];
+    private const COLONNES = ['code_banque', 'nom', 'logo_url', 'logo'];
 
     public function __construct(
         #[Autowire('%kernel.project_dir%/ressources/etablissements-bancaires.csv')]

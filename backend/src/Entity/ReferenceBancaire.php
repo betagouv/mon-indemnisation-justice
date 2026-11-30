@@ -81,7 +81,7 @@ class ReferenceBancaire
     }
 
     /**
-     * Passe la référence en IBAN : les champs du RIB sont effacés.
+     * Passe la référence en IBAN et efface les champs du RIB.
      */
     public function definirIban(string $iban): self
     {
@@ -93,7 +93,7 @@ class ReferenceBancaire
     }
 
     /**
-     * Passe la référence en RIB : l'IBAN est effacé.
+     * Passe la référence en RIB et efface l'IBAN.
      */
     public function definirRib(string $codeBanque, string $codeGuichet, string $numeroCompte, string $cleRib): self
     {
@@ -108,7 +108,7 @@ class ReferenceBancaire
     }
 
     /**
-     * Les 4 champs du RIB : saisis, ou extraits d'un IBAN français complet (`FRkk BBBBB GGGGG CCCCCCCCCCC KK`).
+     * Les quatre champs du RIB saisis ou extraits d'un IBAN français complet (`FRkk BBBBB GGGGG CCCCCCCCCCC KK`).
      *
      * @return array{codeBanque: string, codeGuichet: string, numeroCompte: string, cleRib: string}|null
      */
@@ -144,17 +144,17 @@ class ReferenceBancaire
             return $this->iban;
         }
 
-        $bban = sprintf('%s%s%s%s', $this->codeBanque, $this->codeGuichet, $this->numeroCompte, $this->cleRib);
+        $iban = sprintf('%s%s%s%s', $this->codeBanque, $this->codeGuichet, $this->numeroCompte, $this->cleRib);
 
-        if (!preg_match('/^[0-9A-Z]{23}$/', $bban)) {
+        if (!preg_match('/^[0-9A-Z]{23}$/', $iban)) {
             return null;
         }
 
         // Lettres converties en nombres (A = 10, …, Z = 35), suivies de `FR00` converti (F = 15, R = 27)
-        $chiffres = preg_replace_callback('/[A-Z]/', fn (array $lettre) => (string) (ord($lettre[0]) - ord('A') + 10), $bban).'152700';
+        $chiffres = preg_replace_callback('/[A-Z]/', fn (array $lettre) => (string) (ord($lettre[0]) - ord('A') + 10), $iban).'152700';
         $reste = array_reduce(str_split($chiffres, 7), fn (int $reste, string $bloc) => (int) ($reste.$bloc) % 97, 0);
 
-        return sprintf('FR%02d%s', 98 - $reste, $bban);
+        return sprintf('FR%02d%s', 98 - $reste, $iban);
     }
 
     /**
