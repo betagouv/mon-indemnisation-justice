@@ -2,9 +2,7 @@ import { Accordion } from "@codegouvfr/react-dsfr/Accordion";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
 import ToggleSwitch from "@codegouvfr/react-dsfr/ToggleSwitch";
 import { creerModaleDsfr } from "@common/composants/dsfr/useModaleDsfr.ts";
-import { FormInput } from "@common/composants/dsfr/champs/form/FormInput.tsx";
 import { FormSuggestedInput } from "@common/composants/dsfr/champs/form/FormSuggestedInput.tsx";
-import { dateChiffre } from "@common/services/date.ts";
 import { EtablissementFDO } from "@fdo/modeles/EtablissementFDO.ts";
 import { AgentManagerInterface } from "@fdo/services/agent.ts";
 import { useForm } from "@tanstack/react-form";
@@ -48,11 +46,6 @@ export const ModaleAutoAffectation = ({
         etablissement: z.instanceof(EtablissementFDO, {
           error: "Veuillez sélectionner un établissement",
         }),
-        dateAffectation: z
-          .date({ error: "La date d'affectation est requise" })
-          .max(new Date(+new Date().setHours(23, 59, 59, 9999)), {
-            error: "L'affectation ne peut avoir lieu dans le futur",
-          }),
       }),
     }),
     z.object({
@@ -69,7 +62,6 @@ export const ModaleAutoAffectation = ({
       estExempt: false,
       affectation: {
         etablissement: undefined,
-        dateAffectation: new Date(),
       },
     } as any,
     onSubmit: async ({ formApi, value }) => {
@@ -77,7 +69,6 @@ export const ModaleAutoAffectation = ({
         await agentManager.attribuerEtablissement({
           estExempt: value.estExempt,
           etablissement: value.affectation.etablissement,
-          dateAffectation: value.affectation.dateAffectation,
         });
         _modale.close();
         await onAffecte();
@@ -195,62 +186,16 @@ export const ModaleAutoAffectation = ({
               />
             )}
           />
-
-          <formulaire.Subscribe
-            selector={(state) => ({
-              aSelectionneEtablissement:
-                !!state.values.affectation.etablissement?.id,
-              estExempt: state.values.estExempt as boolean,
-            })}
-            children={({ aSelectionneEtablissement, estExempt }) => (
-              <formulaire.Field
-                name="affectation.dateAffectation"
-                children={(field) => {
-                  return (
-                    <FormInput
-                      label="Date d'affectation"
-                      className="fr-m-0 fr-col-lg-3 fr-col-12"
-                      champ={field}
-                      estRequis={!estExempt}
-                      disabled={!aSelectionneEtablissement || estExempt}
-                      nativeInputProps={{
-                        type: "date",
-                        defaultValue: dateChiffre(field.state.value),
-                        onChange: (e) => {
-                          const date = new Date(e.target.value);
-
-                          if (!isNaN(date.getTime())) {
-                            field.setValue(date);
-                          }
-                        },
-                      }}
-                    />
-                  );
-                }}
-              />
-            )}
-          />
         </div>
-
-        {/*
-        <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--right">
-          <Button size="small" priority="tertiary no outline">
-            Je ne trouve pas mon établissement
-          </Button>
-        </div>
-        */}
 
         <formulaire.Field
           name="estExempt"
           children={(field) => {
             return (
               <ToggleSwitch
-                label="Je ne suis pas rattaché à un établissement"
-                inputTitle="Je ne suis pas rattaché à un établissement"
+                label="Je ne trouve pas mon établissement dans la liste"
+                inputTitle="Je ne trouve pas mon établissement dans la liste"
                 showCheckedHint={false}
-                helperText={
-                  "Si vous n'êtes pas rattaché à un commissariat / une gendarmerie"
-                }
                 defaultChecked={field.state.value}
                 onChange={(checked: boolean) => field.setValue(checked)}
               />
