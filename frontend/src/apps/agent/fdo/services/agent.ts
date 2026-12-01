@@ -15,11 +15,9 @@ export interface AgentManagerInterface {
   attribuerEtablissement({
     estExempt,
     etablissement,
-    dateAffectation,
   }: {
     estExempt: boolean;
     etablissement?: EtablissementFDO;
-    dateAffectation?: Date;
   }): Promise<void>;
 }
 
@@ -68,11 +66,9 @@ export class APIAgentManager implements AgentManagerInterface {
   async attribuerEtablissement({
     estExempt,
     etablissement = undefined,
-    dateAffectation = undefined,
   }: {
     estExempt: boolean;
     etablissement?: EtablissementFDO;
-    dateAffectation?: Date;
   }): Promise<void> {
     const reponse = await fetch("/api/agent/fdo/affecter", {
       method: "POST",
@@ -83,7 +79,6 @@ export class APIAgentManager implements AgentManagerInterface {
       body: JSON.stringify({
         estExempt: estExempt,
         etablissement: etablissement?.id,
-        dateAffectation: dateAffectation,
       }),
     });
 

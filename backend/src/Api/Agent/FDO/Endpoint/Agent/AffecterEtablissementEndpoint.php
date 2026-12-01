@@ -40,9 +40,6 @@ class AffecterEtablissementEndpoint
             if (null === $input->etablissement) {
                 throw new BadRequestHttpException("L'établissement doit être renseigné");
             }
-            if (null === $input->dateAffectation) {
-                throw new BadRequestHttpException("La date d'affectation doit être renseignéee");
-            }
         }
 
         /** @var Agent $agent */
@@ -57,7 +54,7 @@ class AffecterEtablissementEndpoint
                 throw new BadRequestHttpException('Etablissement inconnu');
             }
 
-            $agent->affecter($etablissement, \DateTimeImmutable::createFromMutable($input->dateAffectation));
+            $agent->affecter($etablissement, new \DateTimeImmutable());
         }
 
         $this->em->persist($agent);

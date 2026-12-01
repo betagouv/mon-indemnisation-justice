@@ -20,7 +20,6 @@ class AffecterEtablissementEndpointTest extends AbstractEndpointTestCase
         $this->client->request('POST', '/api/agent/fdo/affecter', [
 
             'etablissement' => $etablissement->getId()->toString(),
-            'dateAffectation' => new \DateTimeImmutable('-164 days')->format('Y-m-d'),
             'gerard' => false,
         ]);
 
@@ -36,7 +35,6 @@ class AffecterEtablissementEndpointTest extends AbstractEndpointTestCase
 
         $this->client->request('POST', '/api/agent/fdo/affecter', [
             'etablissement' => null,
-            'dateAffectation' => null,
             'estExempt' => true,
         ]);
 
