@@ -7,4 +7,4 @@ insert into agents (email, nom, prenom, roles, identifiant, uid, administration_
     ('agent@beta.gouv.fr', 'Gouve', 'Betta', 'ROLE_AGENT_BETAGOUV,ROLE_AGENT_DOSSIER,ROLE_AGENT', 'fd38a059-9f32-4b59-8f01-96d3284bf1cc', '1337', 'MJ', '', true, now() - interval '6 months'),
     ('policier@interieur.gouv.fr', 'Issié', 'Paul', 'ROLE_AGENT,ROLE_AGENT_FORCES_DE_L_ORDRE', 'e316bde4-3d37-4ed8-9001-c40d9b07fe06', '1337', 'PN', '', true, now() - interval '3 weeks'),
     ('gendarme@gendarmerie.interieur.gouv.fr', 'd''Harme', 'Jean', 'ROLE_AGENT,ROLE_AGENT_FORCES_DE_L_ORDRE', 'c7f94b68-89c9-4df4-ac44-1d127937dd63', '1337', 'GN', '', true, now() - interval '2 weeks')
-on conflict (email) do update set roles = excluded.roles;
+on conflict do nothing;
