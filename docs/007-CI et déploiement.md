@@ -107,10 +107,11 @@ sécurité, exclu du cache de CleverCloud pour ne pas risquer d'être exécuté 
 * `CC_RUN_COMMAND` : précise comment est configuré FrankenPHP
 * `CC_WORKER_COMMAND` : lance le worker Symfony Messenger, relancé automatiquement par CleverCloud
 (`php bin/console messenger:consume async --time-limit=3600 --memory-limit=256M`)
-* `MERCURE_JWT_SECRET`, `MERCURE_PUBLISHER_JWT_KEY` et `MERCURE_SUBSCRIBER_JWT_KEY` : une même clé aléatoire d'au
-moins 32 caractères (`openssl rand -hex 32`), propre à chaque environnement, qui signe les JWT du hub Mercure activé
-dans le `Caddyfile`. Sans elles, le hub démarre mais refuse toute publication et tout abonnement
-* `MERCURE_URL` : URL interne du hub, utilisée pour publier (`http://localhost:8080/.well-known/mercure`)
+* `MERCURE_JWT_SECRET` : une clé aléatoire d'au moins 32 caractères (`openssl rand -hex 32`), propre à chaque
+environnement, qui signe les JWT du hub Mercure. Le hub est une application séparée (image `dunglas/mercure`, cf.
+`.docker/mercure/Dockerfile`), dont `MERCURE_PUBLISHER_JWT_KEY` et `MERCURE_SUBSCRIBER_JWT_KEY` doivent valoir cette même
+clé. Sans elles, le hub démarre mais refuse toute publication et tout abonnement
+* `MERCURE_URL` : URL du hub, utilisée pour publier
 * `MERCURE_PUBLIC_URL` : URL publique du hub (`https://<domaine>/.well-known/mercure`), qui doit être sur le domaine
 du site pour que le cookie d'abonnement soit transmis
 
@@ -130,8 +131,8 @@ de la déclaration d'acceptation :
   dossier affiché par celui reçu.
 
 > [!WARNING]
-> Le hub Mercure intégré à FrankenPHP conserve ses évènements localement à chaque instance : avec plusieurs instances,
-> une mise à jour publiée par le worker d'une instance n'atteint pas les navigateurs connectés à une autre.
+> Le hub Mercure conserve ses évènements localement à chaque instance : il ne doit donc tourner que sur une seule
+> instance, sans quoi une mise à jour publiée sur l'une n'atteint pas les navigateurs connectés à une autre.
 
 > [!NOTE]  
 > Le déploiement s'appuie [l'application CLI `clever-tools`](https://github.com/CleverCloud/clever-tools) qui pourrait de

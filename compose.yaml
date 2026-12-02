@@ -41,12 +41,9 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
-  # RabbitMQ : transport de Symfony Messenger, interface d'administration sur http://localhost:15672
   rabbitmq:
     image: rabbitmq:4.1-management-alpine
     hostname: rabbitmq
-    # Utilisateur (`precondev` / `precondev`), vhosts (`dev`, `test`), exchanges et files provisionnés au démarrage
-    # depuis `.docker/rabbitmq/conf/definitions.json`
     volumes:
       - ./.docker/rabbitmq/data:/var/lib/rabbitmq:rw
       - ./.docker/rabbitmq/conf/rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
@@ -59,6 +56,42 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Hub Mercure, servi par nginx sous `/.well-known/mercure`
+  mercure:
+    hostname: mercure
+    build:
+      context: .
+      dockerfile: .docker/mercure/Dockerfile
+    restart: unless-stopped
+    environment:
+      - MERCURE_PUBLISHER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MERCURE_SUBSCRIBER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MERCURE_TRUSTED_ISSUERS="mon-indemnisation.justice.gouv.dev"
+      - SERVER_NAME=":80"
+      # le mode « moderne » (protocole 1.0) refuse les JWT au format historique émis par l'application
+      - |
+        MERCURE_EXTRA_DIRECTIVES=playground
+        protocol_version_compatibility 8
+    ports:
+      - "8081:80"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "/dev/null",
+          "http://localhost:2019/mercure/health/ready",
+        ]
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - mercure_data:/data
+      - mercure_config:/config
+
 
   # The Symfony app
   symfony:
@@ -84,20 +117,18 @@ services:
       - DOSSIER_STOCKAGE_LOCAL=/app/fichiers/dev
       - LEGALYSPACE_BASE_APP_URI=https://esign.ppr.legalyspace.com
       - MESSENGER_TRANSPORT_DSN=amqp://precondev:precondev@rabbitmq:5672/dev/messages
-      # Hub Mercure intégré à FrankenPHP, déclaré dans le `Caddyfile` (mode de compatibilité, comme en prod)
-      - MERCURE_URL=http://symfony/.well-known/mercure
+      # Hub Mercure : service `mercure` séparé
+      - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
-      - MERCURE_PUBLISHER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
-      - MERCURE_SUBSCRIBER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
-    # Même `Caddyfile` qu'en test et en prod : `php-server --mercure` lance un hub en mode « moderne » (protocole
-    # 1.0) qui refuse les JWT au format historique émis par l'application
+    # Même `Caddyfile` qu'en test et en prod
     command: [ "frankenphp", "run", "--config", "/app/Caddyfile" ]
     restart: always
     depends_on:
       - postgres
       - mailpit
       - rabbitmq
+      - mercure
       - vite
       - idconnect
       - nginx
@@ -143,7 +174,7 @@ services:
       - DOSSIER_STOCKAGE_LOCAL=/app/fichiers/dev
       - LEGALYSPACE_BASE_APP_URI=https://esign.ppr.legalyspace.com
       - MESSENGER_TRANSPORT_DSN=amqp://precondev:precondev@rabbitmq:5672/dev/messages
-      - MERCURE_URL=http://symfony/.well-known/mercure
+      - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
     # Pas de `demarrage.sh` : dépendances et migrations sont gérées par le conteneur `symfony`
@@ -187,6 +218,7 @@ services:
       - postgres
       - mailpit
       - rabbitmq
+      - mercure
       - idconnect
       - nginx
       - documenso
@@ -200,12 +232,10 @@ services:
       - CC_FRANKENPHP_PORT=80
       - APP_HOME=/app
       - MESSENGER_TRANSPORT_DSN=amqp://precondev:precondev@rabbitmq:5672/test/messages
-      # Hub Mercure activé par le `Caddyfile`
-      - MERCURE_URL=http://localhost/.well-known/mercure
+      # Hub Mercure : service `mercure` séparé (partagé avec l'environnement de dev)
+      - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.test/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
-      - MERCURE_PUBLISHER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
-      - MERCURE_SUBSCRIBER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
     volumes:
       - .docker/php/fichiers:/app/fichiers
       - ./backend/.env.test:/app/.env.test
@@ -360,3 +390,5 @@ volumes:
   symfony_vendor:
   symfony_node_modules:
   puppeteer_cache:
+  mercure_data:
+  mercure_config:
