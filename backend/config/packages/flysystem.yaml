@@ -19,4 +19,6 @@ flysystem:
       options:
         client: 'scaleway_s3_client'
         bucket: '%env(resolve:S3_BUCKET)%'
+        # Optionnel (ex : un serveur de test par préfixe dans un même bucket) : absent, les fichiers restent à la racine
+        prefix: '%env(string:default::S3_PATH_PREFIX)%'
         streamReads: true
