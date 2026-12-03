@@ -5,7 +5,7 @@ on:
     branches:
       - '**'
       - '!prod'
-      - '!develop'
+      - '!deploy/**'
       - '!staging'
 
 permissions:
