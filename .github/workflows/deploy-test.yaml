@@ -1,0 +1,56 @@
+name: Déployer un serveur de test
+
+on:
+  push:
+    branches:
+      - 'deploy/*'
+
+# Un seul déploiement à la fois par serveur de test
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preparer:
+    name: Déterminer le serveur de test
+    runs-on: ubuntu-24.04
+    outputs:
+      nom: ${{ steps.nom.outputs.nom }}
+    steps:
+      - id: nom
+        env:
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          nom="${BRANCHE#deploy/}"
+          # Le nom provient de la branche : on le restreint à des minuscules ASCII avant tout usage
+          if [[ ! "$nom" =~ ^[a-z][a-z0-9]*$ ]]; then
+            echo "::error::Nom de serveur de test invalide : « $nom » (attendu : minuscules ASCII, ex. deploy/bravo)"
+            exit 1
+          fi
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+
+  deployer:
+    name: Déployer sur ${{ needs.preparer.outputs.nom }}
+    needs: preparer
+    runs-on: ubuntu-24.04
+    environment:
+      name: ${{ needs.preparer.outputs.nom }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+
+      - name: Installer clever-tools
+        run: npm install -g clever-tools
+
+      - name: Déployer l'application mij-${{ needs.preparer.outputs.nom }}
+        env:
+          NOM: ${{ needs.preparer.outputs.nom }}
+          CC_ORGANISATION: ${{ vars.CC_ORGANISATION }}
+          CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+          CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+        run: |
+          # `clever link` accepte le nom de l'application (s'il est unique) en lieu et place de son identifiant
+          clever link "mij-$NOM" --alias "$NOM" ${CC_ORGANISATION:+--org "$CC_ORGANISATION"}
+          clever deploy --alias "$NOM" --force --same-commit-policy restart
