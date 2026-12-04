@@ -47,10 +47,10 @@ jobs:
       - name: Déployer l'application mij-${{ needs.preparer.outputs.nom }}
         env:
           NOM: ${{ needs.preparer.outputs.nom }}
-          CC_ORGANISATION: ${{ vars.CC_ORGANISATION }}
+          CC_ORGANISATION: ${{ secrets.CC_ORGANISATION_TEST }}
           CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
           CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
         run: |
           # `clever link` accepte le nom de l'application (s'il est unique) en lieu et place de son identifiant
-          clever link "mij-$NOM" --alias "$NOM" ${CC_ORGANISATION:+--org "$CC_ORGANISATION"}
+          clever link "mij-test-$NOM" --alias "$NOM" ${CC_ORGANISATION:+--org "$CC_ORGANISATION"}
           clever deploy --alias "$NOM" --force --same-commit-policy restart
