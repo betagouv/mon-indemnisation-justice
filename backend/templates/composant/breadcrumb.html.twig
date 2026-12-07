@@ -1,0 +1,16 @@
+<nav role="navigation" class="fr-breadcrumb" aria-label="vous êtes ici :">
+    <button class="fr-breadcrumb__button" aria-expanded="false" aria-controls="breadcrumb-{{ id }}">Voir le fil d'Ariane</button>
+    <div class="fr-collapse" id="breadcrumb-{{ id }}">
+        <ol class="fr-breadcrumb__list">
+            {% for item in items %}
+                <li>
+                    {% if item.url is defined and item.url %}
+                        <a class="fr-breadcrumb__link" href="{{ item.url }}">{{ item.label }}</a>
+                    {% else %}
+                        <a class="fr-breadcrumb__link" aria-current="page">{{ item.label }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+</nav>
