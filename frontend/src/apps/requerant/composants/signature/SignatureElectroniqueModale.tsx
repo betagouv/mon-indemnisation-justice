@@ -7,7 +7,6 @@ import { ContexteSignatureElectronique } from "@/apps/requerant/services/Dossier
 import { convertirEnEuros } from "@common/services/devise.ts";
 import { type ReferenceBancaire } from "@/apps/requerant/models/ReferenceBancaire.ts";
 import { EtapeReferenceBancaire } from "@/apps/requerant/composants/signature/EtapeReferenceBancaire.tsx";
-import { EtapeFichierRib } from "@/apps/requerant/composants/signature/EtapeFichierRib.tsx";
 
 const _modale = createModal({
   id: "modale-signature-electronique-dossier",
@@ -141,50 +140,24 @@ export const SignatureElectroniqueModale = ({
         />
       ),
     },
-    FICHIER_RIB: {
-      titre: "Votre relevé d'identité bancaire",
+    RIB: {
+      titre: "Coordonnées bancaires",
       composant: ({ setEtape, suivante }) => (
-        <EtapeFichierRib
+        <EtapeReferenceBancaire
+          dossier={dossier}
           fichier={fichierRib}
+          referenceBancaire={referenceBancaire}
           annuler={() => {
             _modale.close();
             setEtape("INTRO");
           }}
-          etapeSuivante={(fichier) => {
+          etapeSuivante={(referenceBancaire, fichier) => {
+            setReferenceBancaire(referenceBancaire);
             setFichierRib(fichier);
             suivante();
           }}
         />
       ),
-    },
-    RIB: {
-      titre: "Coordonnées bancaires",
-      composant: ({ setEtape, suivante, precedente }) =>
-        fichierRib ? (
-          <EtapeReferenceBancaire
-            dossier={dossier}
-            fichier={fichierRib}
-            referenceBancaire={referenceBancaire}
-            annuler={() => {
-              _modale.close();
-              setEtape("INTRO");
-            }}
-            etapePrecedente={precedente}
-            etapeSuivante={(referenceBancaire) => {
-              setReferenceBancaire(referenceBancaire);
-              suivante();
-            }}
-          />
-        ) : (
-          // Le fichier du RIB doit être choisi avant la saisie des coordonnées
-          <EtapeFichierRib
-            annuler={() => {
-              _modale.close();
-              setEtape("INTRO");
-            }}
-            etapeSuivante={setFichierRib}
-          />
-        ),
     },
     CONFIRMATION: {
       titre: "Procéder à la signature électronique",
@@ -197,12 +170,7 @@ export const SignatureElectroniqueModale = ({
           }}
           etapePrecedente={precedente}
           confirmer={async () => {
-            if (!fichierRib) {
-              setEtape("FICHIER_RIB");
-              return;
-            }
-
-            if (!referenceBancaire) {
+            if (!fichierRib || !referenceBancaire) {
               setEtape("RIB");
               return;
             }
@@ -235,7 +203,7 @@ export const SignatureElectroniqueModale = ({
       />
       <_modale.Component
         title={"Accepter l'indemnisation"}
-        size="large"
+        size={parcours.etape === "RIB" ? "full" : "large"}
         concealingBackdrop={!sauvegardeEnCours}
       >
         <Parcours parcours={parcours} />
