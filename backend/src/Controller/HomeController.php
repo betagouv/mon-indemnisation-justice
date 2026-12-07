@@ -8,20 +8,23 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class HomeController extends AbstractController
 {
-    /**
-     * Environnements dans lesquels les routes `/dysfonctionnement/...` sont exposées (voir `PublicController`).
-     */
-    private const ENVIRONNEMENTS_DYSFONCTIONNEMENT = ['dev', 'test', 'ci', 'develop'];
+    use DysfonctionnementDisponibleTrait;
 
     #[Route('/', name: 'app_homepage')]
     public function index(): Response
     {
         return $this->render('home/index.html.twig', [
-            'dysfonctionnementDisponible' => in_array(
-                $this->getParameter('kernel.environment'),
-                self::ENVIRONNEMENTS_DYSFONCTIONNEMENT,
-                true
-            ),
+            'dysfonctionnementDisponible' => $this->dysfonctionnementDisponible(),
+        ]);
+    }
+
+    #[Route('/motif/{profil}', name: 'app_homepage_motif', requirements: ['profil' => 'particulier|entreprise|avocat'])]
+    public function motif(string $profil): Response
+    {
+        return $this->render('home/motif.html.twig', [
+            'profil' => $profil,
+            'dysfonctionnementDisponible' => $this->dysfonctionnementDisponible(),
+            'scelleDisponible' => $this->scelleeDisponible(),
         ]);
     }
 
