@@ -62,8 +62,24 @@ const schemaReferenceBancaire = z
       .string()
       .trim()
       .min(1, { error: "Le titulaire du compte est requis" }),
+    estCompteCarpa: z.enum(["oui", "non", ""]),
+    nomAvocat: z.string(),
   })
-  .superRefine(({ type, rib, iban }, contexte) => {
+  .superRefine(({ type, rib, iban, estCompteCarpa, nomAvocat }, contexte) => {
+    if (estCompteCarpa === "") {
+      contexte.addIssue({
+        code: "custom",
+        path: ["estCompteCarpa"],
+        message: "Indiquez s'il s'agit du compte CARPA de votre avocat",
+      });
+    } else if (estCompteCarpa === "oui" && nomAvocat.trim() === "") {
+      contexte.addIssue({
+        code: "custom",
+        path: ["nomAvocat"],
+        message: "Le nom de votre avocat est requis",
+      });
+    }
+
     if (type === "") {
       contexte.addIssue({
         code: "custom",
@@ -180,6 +196,12 @@ export const EtapeReferenceBancaire = ({
       nomBanque: referenceBancaire?.nomBanque ?? "",
       titulaireDuCompte:
         referenceBancaire?.titulaireDuCompte ?? titulaireParDefaut(dossier),
+      estCompteCarpa: (referenceBancaire
+        ? referenceBancaire.nomAvocat
+          ? "oui"
+          : "non"
+        : "") as "oui" | "non" | "",
+      nomAvocat: referenceBancaire?.nomAvocat ?? "",
     },
     validators: {
       onSubmit: schemaReferenceBancaire,
@@ -196,11 +218,31 @@ export const EtapeReferenceBancaire = ({
         iban: estRib ? "" : normaliserIban(value.iban),
         nomBanque: value.nomBanque.trim(),
         titulaireDuCompte: value.titulaireDuCompte.trim(),
+        nomAvocat: value.estCompteCarpa === "oui" ? value.nomAvocat.trim() : "",
       });
     },
   });
 
   const type = useStore(formulaire.store, (etat) => etat.values.type);
+  const estCompteCarpa = useStore(
+    formulaire.store,
+    (etat) => etat.values.estCompteCarpa,
+  );
+
+  // Le titulaire d'un compte CARPA n'est pas le requérant : le titulaire proposé par défaut est retiré, et rétabli
+  // si le requérant revient sur sa réponse, sans jamais écraser une saisie
+  const choisirCompteCarpa = (choix: "oui" | "non") => {
+    const titulaire = formulaire.getFieldValue("titulaireDuCompte").trim();
+
+    if (choix === "oui" && titulaire === titulaireParDefaut(dossier)) {
+      formulaire.setFieldValue("titulaireDuCompte", "");
+    } else if (choix === "non" && titulaire === "") {
+      formulaire.setFieldValue(
+        "titulaireDuCompte",
+        titulaireParDefaut(dossier),
+      );
+    }
+  };
   const rib = useStore(formulaire.store, (etat) => etat.values.rib);
   const iban = useStore(formulaire.store, (etat) => etat.values.iban);
   const ibanQuitte = useStore(
@@ -431,11 +473,61 @@ export const EtapeReferenceBancaire = ({
                 </div>
                 <div className="fr-col-12">
                   <formulaire.Field
+                    name="estCompteCarpa"
+                    children={(champ) => (
+                      <FormRadioButtons
+                        legend="S'agit-il d'un compte avocat (CARPA) ?"
+                        hintText="Le compte de la caisse des règlements pécuniaires des avocats (CARPA), si l'indemnité doit être versée à votre avocat"
+                        orientation="horizontal"
+                        estRequis={true}
+                        champ={champ}
+                        options={(["non", "oui"] as const).map((choix) => ({
+                          label: choix === "oui" ? "Oui" : "Non",
+                          nativeInputProps: {
+                            value: choix,
+                            checked: champ.state.value === choix,
+                            onChange: () => {
+                              choisirCompteCarpa(choix);
+                              champ.handleChange(choix);
+                            },
+                          },
+                        }))}
+                      />
+                    )}
+                  />
+                </div>
+                {estCompteCarpa === "oui" && (
+                  <div className="fr-col-12">
+                    <formulaire.Field
+                      name="nomAvocat"
+                      children={(champ) => (
+                        <FormInput
+                          label="Nom de votre avocat"
+                          hintText="Prénom et nom, exemple : Marie Durand"
+                          estRequis={true}
+                          champ={champ}
+                          nativeInputProps={{
+                            maxLength: 255,
+                            value: champ.state.value,
+                            onChange: (e) => champ.handleChange(e.target.value),
+                            onBlur: champ.handleBlur,
+                          }}
+                        />
+                      )}
+                    />
+                  </div>
+                )}
+                <div className="fr-col-12">
+                  <formulaire.Field
                     name="titulaireDuCompte"
                     children={(champ) => (
                       <FormInput
                         label="Titulaire du compte"
-                        hintText="Tel qu'il figure sur votre relevé bancaire"
+                        hintText={
+                          estCompteCarpa === "oui"
+                            ? "Tel qu'il figure sur le RIB, exemple : CARPA de Paris"
+                            : "Tel qu'il figure sur votre relevé bancaire"
+                        }
                         estRequis={true}
                         champ={champ}
                         nativeInputProps={{

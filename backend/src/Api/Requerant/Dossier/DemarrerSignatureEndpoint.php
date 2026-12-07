@@ -6,17 +6,20 @@ use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Requerant\Dossier\Dto\ContexteSignatureElectroniqueDto;
 use MonIndemnisationJustice\Api\Requerant\Dossier\Dto\DossierDto;
 use MonIndemnisationJustice\Api\Requerant\Voter\RequerantDossierVoter;
+use MonIndemnisationJustice\Entity\DocumentType;
 use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\EtablissementBancaire;
 use MonIndemnisationJustice\Entity\EtatDossierType;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
 use MonIndemnisationJustice\Message\ActivationSignatureRequerant;
-use MonIndemnisationJustice\Message\GenerationReleveIdentiteBancaire;
+use MonIndemnisationJustice\Service\DocumentManager;
 use MonIndemnisationJustice\Service\Signature\GestionnaireSignature;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -29,6 +32,7 @@ class DemarrerSignatureEndpoint
     public function __construct(
         protected readonly GestionnaireSignature $gestionnaireSignature,
         protected readonly EntityManagerInterface $em,
+        protected readonly DocumentManager $documentManager,
         protected readonly NormalizerInterface $normalizer,
     ) {
     }
@@ -38,6 +42,9 @@ class DemarrerSignatureEndpoint
         Dossier $dossier,
         #[MapRequestPayload]
         ContexteSignatureElectroniqueDto $contexte,
+        // Le relevé d'identité bancaire téléversé par le requérant, transmis tel quel au bureau du budget
+        #[MapUploadedFile(name: 'fichier')]
+        UploadedFile $fichier,
         MessageBusInterface $bus,
     ) {
         if (EtatDossierType::DOSSIER_OK_A_APPROUVER !== $dossier->getEtatDossier()->getEtat()) {
@@ -53,15 +60,20 @@ class DemarrerSignatureEndpoint
             ], Response::HTTP_BAD_REQUEST);
         }
 
+        // Vérifié avant toute écriture : un fichier invalide ne doit pas initier de signature
+        $this->documentManager->verifierFichierTeleverse($fichier);
+
         $referenceBancaire = $this->creerReferenceBancaire($contexte);
+        $referenceBancaire->setDocument(
+            $this->documentManager->ajouterFichierTeleverse($dossier, $fichier, DocumentType::TYPE_RIB, estAjoutRequerant: true)
+        );
 
         $requeteSignature = $this->gestionnaireSignature->initierSignatureRequerant($dossier);
         $requeteSignature->setReferenceBancaire($referenceBancaire);
         $this->em->flush();
 
-        // La déclaration d'acceptation et le relevé d'identité bancaire sont générés par le worker
+        // La déclaration d'acceptation est générée par le worker
         $bus->dispatch(new ActivationSignatureRequerant(id: $requeteSignature->getId()));
-        $bus->dispatch(new GenerationReleveIdentiteBancaire(idReferenceBancaire: $referenceBancaire->getId(), idDossier: $dossier->getId()));
 
         return new JsonResponse(
             $this->normalizer->normalize(DossierDto::depuisDossier($requeteSignature->getDossier()), 'json'),

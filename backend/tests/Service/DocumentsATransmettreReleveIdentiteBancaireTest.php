@@ -3,19 +3,19 @@
 namespace MonIndemnisationJustice\Tests\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use MonIndemnisationJustice\Entity\Document;
 use MonIndemnisationJustice\Entity\DocumentType;
 use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
 use MonIndemnisationJustice\Entity\RequeteSignatureRequerant;
-use MonIndemnisationJustice\Service\Banque\GenerateurReleveIdentiteBancaire;
 use MonIndemnisationJustice\Service\DocumentManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Process\Process;
 
 /**
- * Le relevé d'identité bancaire transmis au bureau du budget est celui généré d'après les coordonnées saisies, à défaut
- * ceux téléversés par le requérant.
+ * Le relevé d'identité bancaire transmis au bureau du budget est celui téléversé à l'appui des coordonnées saisies lors
+ * de la signature, à défaut ceux joints au dossier par le requérant.
  */
 #[CoversClass(DocumentManager::class)]
 class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
@@ -52,26 +52,53 @@ class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
         return false !== $contenu ? $contenu : null;
     }
 
-    private static function texte(string $pdf): string
+    private static function nombrePages(string $pdf): int
     {
         $fichier = tempnam(sys_get_temp_dir(), 'zip').'.pdf';
         file_put_contents($fichier, $pdf);
-        $process = new Process(['pdftotext', $fichier, '-']);
+        $process = new Process(['pdfinfo', $fichier]);
         $process->mustRun();
         unlink($fichier);
 
-        return $process->getOutput();
+        preg_match('/^Pages:\s+(\d+)/m', $process->getOutput(), $correspondances);
+
+        return (int) ($correspondances[1] ?? 0);
     }
 
-    public function testPrefereLeReleveGenere(): void
+    /**
+     * Signe une requête de signature dont la référence bancaire porte le fichier donné, comme téléversé par le requérant.
+     */
+    private function signerAvecRib(string $nomFichier, string $mime, string $extension): void
     {
-        $referenceBancaire = ReferenceBancaire::depuisIban('FR7630004000031234567890143', 'Titulaire Genere')->setNomBanque('BNP Paribas');
+        $document = $this->documentManager->ajouterDocument(
+            $this->dossier,
+            new Document()
+                ->setType(DocumentType::TYPE_RIB)
+                ->setMime($mime)
+                ->setOriginalFilename($nomFichier)
+                ->setAjoutRequerant(true)
+                ->ajouterAuDossier($this->dossier),
+            file_get_contents(__DIR__."/../ressources/pieces_jointes/$nomFichier"),
+            $extension
+        );
+        $referenceBancaire = ReferenceBancaire::depuisIban('FR7630004000031234567890143', 'Jean Dupont')
+            ->setNomBanque('BNP Paribas')
+            ->setDocument($document);
         $this->dossier->ajouterRequeteSignatureRequerant(
             new RequeteSignatureRequerant()->setIdentifiantExterieur('test')->setReferenceBancaire($referenceBancaire)->setSignee()
         );
-        self::getContainer()->get(GenerateurReleveIdentiteBancaire::class)->generer($referenceBancaire, $this->dossier);
+    }
 
-        $this->assertStringContainsString('Titulaire Genere', self::texte($this->contenuRibTransmis()));
+    public function testPrefereLeRibDeLaReferenceBancaire(): void
+    {
+        $this->signerAvecRib('Facture 1.png', 'image/png', 'png');
+
+        $contenu = $this->contenuRibTransmis();
+
+        // L'image téléversée est convertie en PDF, sans reprendre les autres RIB joints au dossier
+        $this->assertNotNull($contenu);
+        $this->assertStringStartsWith('%PDF', $contenu);
+        $this->assertSame(1, self::nombrePages($contenu));
     }
 
     public function testUtiliseLesRibTeleversesADefaut(): void

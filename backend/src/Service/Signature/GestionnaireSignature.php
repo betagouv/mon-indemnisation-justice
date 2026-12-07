@@ -91,6 +91,7 @@ class GestionnaireSignature
                     'signature' => [
                         'lieu' => $dossier->getRequerantPersonnePhysique()?->getAdresse()?->getLocalite() ?? $dossier->getRequerantPersonneMorale()?->getAdresse()?->getLocalite() ?? $dossier->getBrisPorte()->getAdresse()->getLocalite() ?? '',
                         'rib' => $referenceBancaire->getLibelle(),
+                        'avocat' => $referenceBancaire->getNomAvocat(),
                     ],
                 ],
                 extraireObjets: true

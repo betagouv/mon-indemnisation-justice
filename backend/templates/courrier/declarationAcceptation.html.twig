@@ -2,6 +2,8 @@
 
 {% set signature = contexte.signature ?? null %}
 {% set estSignatureElectronique = dossier.estEligibleSignatureElectronique and signature is not null %}
+{# Versement sur le compte CARPA de l'avocat du requérant, plutôt que sur son propre compte #}
+{% set estCompteCarpa = estSignatureElectronique and (signature.avocat ?? null) is not empty %}
 
 {% block style %}
     <style>
@@ -48,6 +50,13 @@
                     display:inline-block;
                     width:12rem;
                     border-bottom:1px dotted #000;
+                }
+
+                /* Coordonnées bancaires saisies, sur leur propre ligne sous la case cochée */
+                .coordonnees-bancaires {
+                    margin: 0 0 0 1.5rem;
+                    text-align: left;
+                    white-space: nowrap;
                 }
 
                 #signature {
@@ -97,11 +106,11 @@
 
         {% if dossier.estPersonneMorale %}
             <div class="fr-checkbox-group fr-col-10 fr-col-offset-1">
-                <input name="checkbox" id="champ-rib-personnel" type="checkbox" {% if estSignatureElectronique %} checked="checked"{% endif %}>
+                <input name="checkbox" id="champ-rib-personnel" type="checkbox" {% if estSignatureElectronique and not estCompteCarpa %} checked="checked"{% endif %}>
                 <label class="fr-label" style="font-weight: bold;" for="champ-rib-personnel">sur le compte
                     {{ dossier.requerantPersonneMorale.libelleDe }}</label>
-                {% if signature.rib ?? null %}
-                    <span class="champ-a-remplir">{{ signature.rib }}</span>
+                {% if not estCompteCarpa and (signature.rib ?? null) %}
+                    <p class="coordonnees-bancaires">{{ signature.rib }}</p>
                 {% endif %}
             </div>
 
@@ -114,7 +123,7 @@
             {% endif %}
         {% else %}
             <div class="fr-checkbox-group fr-col-10 fr-col-offset-1">
-                <input name="checkbox" id="champ-rib-personnel" type="checkbox" {% if estSignatureElectronique %} checked="checked"{% endif %}>
+                <input name="checkbox" id="champ-rib-personnel" type="checkbox" {% if estSignatureElectronique and not estCompteCarpa %} checked="checked"{% endif %}>
                 <label class="fr-label" style="font-weight: bold;" for="champ-rib-personnel">sur mon compte nominatif </label>
             </div>
 
@@ -128,8 +137,12 @@
         {% endif %}
 
         <div class="fr-checkbox-group fr-col-10 fr-col-offset-1">
-            <input name="checkbox" id="champ-rib-avocat" type="checkbox">
-            <label class="fr-label" style="font-weight: bold;" for="champ-rib-avocat">sur le compte CARPA de l’avocat, Maître <span class="champ-a-remplir">&nbsp;</span></label>
+            <input name="checkbox" id="champ-rib-avocat" type="checkbox" {% if estCompteCarpa %} checked="checked"{% endif %}>
+            <label class="fr-label" style="font-weight: bold;" for="champ-rib-avocat">sur le compte CARPA de l’avocat, Maître
+                {% if estCompteCarpa %}{{ signature.avocat }}{% else %}<span class="champ-a-remplir">&nbsp;</span>{% endif %}</label>
+            {% if estCompteCarpa and (signature.rib ?? null) %}
+                <p class="coordonnees-bancaires">{{ signature.rib }}</p>
+            {% endif %}
         </div>
 
         {% if not estSignatureElectronique %}

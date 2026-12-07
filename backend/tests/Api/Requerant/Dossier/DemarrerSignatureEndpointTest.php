@@ -92,6 +92,8 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->assertSame('00031', $reference->getCodeGuichet());
         $this->assertNull($reference->getIban());
         $this->assertSame('Monsieur Jean Dupont', $reference->getTitulaireDuCompte());
+        // Sans avocat, il s'agit du compte du requérant
+        $this->assertFalse($reference->estCompteCarpa());
         // Établissement reconnu d'après le code banque
         $this->assertSame('30004', $reference->getEtablissement()?->getCodeBanque());
         // Tant qu'elles n'ont pas été signées, ce ne sont pas encore les coordonnées du dossier
@@ -175,6 +177,18 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->assertNotSame($precedente, $reference->getId()->toRfc4122());
         $this->assertSame('Ma banque', $reference->getNomBanque());
         $this->assertSame('BNP Paribas', $this->em->find(ReferenceBancaire::class, $precedente)->getNomBanque());
+    }
+
+    public function testEnregistreLAvocatDUnCompteCarpa(): void
+    {
+        $this->demarrer([...self::RIB, 'titulaireDuCompte' => 'CARPA de Paris', 'nomAvocat' => '  Marie Durand ']);
+
+        $this->assertResponseIsSuccessful();
+
+        $reference = $this->dossierEnBase()->getRequeteSignatureRequerant()->getReferenceBancaire();
+        $this->assertTrue($reference->estCompteCarpa());
+        $this->assertSame('Marie Durand', $reference->getNomAvocat());
+        $this->assertSame('CARPA de Paris', $reference->getTitulaireDuCompte());
     }
 
     public function testRefuseDesCoordonneesIncompletes(): void
