@@ -81,6 +81,6 @@ class DocumentsATransmettreReleveIdentiteBancaireTest extends KernelTestCase
         $contenu = $this->contenuRibTransmis();
 
         $this->assertNotNull($contenu);
-        $this->assertStringNotContainsString('Titulaire Genere', self::texte($contenu));
+        $this->assertStringStartsWith('%PDF', $contenu);
     }
 }

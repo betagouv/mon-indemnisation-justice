@@ -57,7 +57,7 @@ class ReferenceBancaire
     protected \DateTimeImmutable $dateCreation;
 
     /**
-     * Relevé d'identité bancaire (PDF) généré à partir de ces coordonnées, transmis au bureau du budget.
+     * Relevé d'identité bancaire téléversé par le requérant à l'appui de ces coordonnées, transmis au bureau du budget.
      */
     #[ORM\OneToOne(targetEntity: Document::class, cascade: ['persist'])]
     #[ORM\JoinColumn(name: 'document_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]

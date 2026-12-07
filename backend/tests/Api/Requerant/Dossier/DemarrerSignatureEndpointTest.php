@@ -4,16 +4,17 @@ namespace MonIndemnisationJustice\Tests\Api\Requerant\Dossier;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Requerant\Dossier\DemarrerSignatureEndpoint;
+use MonIndemnisationJustice\Entity\DocumentType;
 use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\EtatDossierType;
 use MonIndemnisationJustice\Entity\ReferenceBancaire;
 use MonIndemnisationJustice\Entity\TypeReferenceBancaire;
 use MonIndemnisationJustice\Message\ActivationSignatureRequerant;
-use MonIndemnisationJustice\Message\GenerationReleveIdentiteBancaire;
 use MonIndemnisationJustice\Service\Signature\Prestataire\Requerant\PrestataireSignatureRequerantInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 #[CoversClass(DemarrerSignatureEndpoint::class)]
@@ -52,13 +53,22 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         $this->client->loginUser($this->dossier->getUsager(), 'requerant');
     }
 
-    private function demarrer(array $donnees): void
+    private static function fichierRib(string $nom = 'photo-1.jpg', string $mime = 'image/jpeg'): UploadedFile
+    {
+        return new UploadedFile(__DIR__."/../../../ressources/pieces_jointes/$nom", $nom, $mime);
+    }
+
+    /**
+     * Les coordonnées bancaires sont envoyées en champs de formulaire, accompagnées du fichier du RIB.
+     */
+    private function demarrer(array $donnees, ?UploadedFile $fichier = null, bool $avecFichier = true): void
     {
         $this->client->request(
             'POST',
             "/api/requerant/dossier/bris-de-porte/{$this->dossier->getId()}/demarrer-signature",
-            server: ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode($donnees)
+            parameters: $donnees,
+            files: $avecFichier ? ['fichier' => $fichier ?? self::fichierRib()] : [],
+            server: ['HTTP_ACCEPT' => 'application/json'],
         );
     }
 
@@ -90,12 +100,46 @@ class DemarrerSignatureEndpointTest extends WebTestCase
         /** @var InMemoryTransport $transport */
         $transport = self::getContainer()->get('messenger.transport.async');
         $envoyes = array_map(fn ($enveloppe) => $enveloppe->getMessage(), $transport->getSent());
-        $this->assertCount(2, $envoyes);
+        // Plus aucun relevé d'identité bancaire n'est généré : seule la signature est activée
+        $this->assertCount(1, $envoyes);
         $this->assertInstanceOf(ActivationSignatureRequerant::class, $envoyes[0]);
-        // Le relevé d'identité bancaire est généré de façon asynchrone
-        $this->assertInstanceOf(GenerationReleveIdentiteBancaire::class, $envoyes[1]);
-        $this->assertSame($reference->getId()->toRfc4122(), $envoyes[1]->idReferenceBancaire->toRfc4122());
-        $this->assertSame($dossier->getId(), $envoyes[1]->idDossier);
+    }
+
+    public function testRattacheLeRibTeleverseALaReference(): void
+    {
+        $this->demarrer(self::RIB, self::fichierRib('Facture 2.pdf', 'application/pdf'));
+
+        $this->assertResponseIsSuccessful();
+
+        $dossier = $this->dossierEnBase();
+        $document = $dossier->getRequeteSignatureRequerant()->getReferenceBancaire()->getDocument();
+        $this->assertNotNull($document);
+        $this->assertSame(DocumentType::TYPE_RIB, $document->getType());
+        $this->assertSame('application/pdf', $document->getMime());
+        $this->assertSame('Facture 2.pdf', $document->getOriginalFilename());
+        $this->assertTrue($document->estAjoutRequerant());
+        // Le RIB est également une pièce jointe du dossier, consultable par les agents
+        $this->assertContains($document->getId(), array_map(fn ($pieceJointe) => $pieceJointe->getId(), $dossier->getDocumentsParType(DocumentType::TYPE_RIB)));
+    }
+
+    public function testRefuseUneSignatureSansRib(): void
+    {
+        $this->demarrer(self::RIB, avecFichier: false);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($this->dossierEnBase()->getRequeteSignatureRequerant()?->getReferenceBancaire());
+    }
+
+    public function testRefuseUnRibAuFormatInvalide(): void
+    {
+        $fichier = tempnam(sys_get_temp_dir(), 'rib');
+        file_put_contents($fichier, 'Ceci n\'est pas un RIB');
+
+        $this->demarrer(self::RIB, new UploadedFile($fichier, 'rib.txt', 'text/plain'));
+
+        $this->assertResponseStatusCodeSame(400);
+        $this->assertNull($this->dossierEnBase()->getRequeteSignatureRequerant()?->getReferenceBancaire());
+        unlink($fichier);
     }
 
     public function testDemarrerAvecUnIbanEtranger(): void

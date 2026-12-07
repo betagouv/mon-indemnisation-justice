@@ -1,3 +1,4 @@
+import { PrevisualiserFichier } from "@/apps/requerant/composants/piecesJointes/PrevisualiserFichier.tsx";
 import { Dossier, getCiviliteLibelle } from "@/apps/requerant/models";
 import {
   type EtablissementBancaire,
@@ -129,13 +130,18 @@ const LogoEtablissement = ({
 
 export const EtapeReferenceBancaire = ({
   dossier,
+  fichier,
   referenceBancaire,
   annuler,
+  etapePrecedente,
   etapeSuivante,
 }: {
   dossier: Dossier;
+  /** Le fichier du RIB téléversé à l'étape précédente, affiché en regard des champs à saisir */
+  fichier: File;
   referenceBancaire?: ReferenceBancaire;
   annuler: () => void;
+  etapePrecedente: () => void;
   etapeSuivante: (referenceBancaire: ReferenceBancaire) => void;
 }) => {
   const etablissementBancaireManager =
@@ -247,151 +253,189 @@ export const EtapeReferenceBancaire = ({
       }}
     >
       <p>
-        Indiquez les coordonnées du compte bancaire sur lequel l'indemnité vous
-        sera versée.
+        Saisissez les coordonnées figurant sur votre RIB : celles du compte
+        bancaire sur lequel l'indemnité vous sera versée.
       </p>
 
-      <formulaire.Field
-        name="type"
-        children={(champ) => (
-          <FormRadioButtons
-            legend="Vous disposez :"
-            orientation="horizontal"
-            estRequis={true}
-            champ={champ}
-            options={[
-              {
-                label: "d'un RIB",
-                hintText: "Code banque, code guichet, numéro de compte et clé",
-                nativeInputProps: {
-                  value: "RIB",
-                  checked: champ.state.value === "RIB",
-                  onChange: () => champ.handleChange("RIB"),
-                },
-              },
-              {
-                label: "d'un IBAN",
-                hintText: "Commençant par 2 lettres, ex : FR76…",
-                nativeInputProps: {
-                  value: "IBAN",
-                  checked: champ.state.value === "IBAN",
-                  onChange: () => champ.handleChange("IBAN"),
-                },
-              },
-            ]}
+      <div className="fr-grid-row fr-grid-row--gutters">
+        <div className="fr-col-12 fr-col-lg-5">
+          <p className="fr-text--sm fr-mb-1w">
+            Votre RIB : <b>{fichier.name}</b>
+          </p>
+          <div style={{ maxHeight: "60vh", overflow: "auto" }}>
+            <PrevisualiserFichier fichier={fichier} />
+          </div>
+        </div>
+
+        <div className="fr-col-12 fr-col-lg-7">
+          <formulaire.Field
+            name="type"
+            children={(champ) => (
+              <FormRadioButtons
+                legend="Vous disposez :"
+                orientation="horizontal"
+                estRequis={true}
+                champ={champ}
+                options={[
+                  {
+                    label: "d'un RIB",
+                    hintText:
+                      "Code banque, code guichet, numéro de compte et clé",
+                    nativeInputProps: {
+                      value: "RIB",
+                      checked: champ.state.value === "RIB",
+                      onChange: () => champ.handleChange("RIB"),
+                    },
+                  },
+                  {
+                    label: "d'un IBAN",
+                    hintText: "Commençant par 2 lettres, ex : FR76…",
+                    nativeInputProps: {
+                      value: "IBAN",
+                      checked: champ.state.value === "IBAN",
+                      onChange: () => champ.handleChange("IBAN"),
+                    },
+                  },
+                ]}
+              />
+            )}
           />
-        )}
-      />
 
-      {type === "RIB" && (
-        <formulaire.Field
-          name="rib"
-          children={(champ) => (
-            <ChampsSegmentes
-              className="fr-col-12"
-              legende="Relevé d'identité bancaire"
-              description="Vous pouvez coller votre RIB complet dans le premier champ"
-              estRequis={true}
-              segments={[
-                {
-                  label: "Code banque",
-                  longueur: LONGUEURS_RIB.codeBanque,
-                  inputMode: "numeric",
-                  className: "fr-col-lg-3 fr-col-6",
-                },
-                {
-                  label: "Code guichet",
-                  longueur: LONGUEURS_RIB.codeGuichet,
-                  inputMode: "numeric",
-                  className: "fr-col-lg-3 fr-col-6",
-                },
-                {
-                  label: "Numéro de compte",
-                  longueur: LONGUEURS_RIB.numeroCompte,
-                  className: "fr-col-lg-4 fr-col-10",
-                },
-                {
-                  label: "Clé RIB",
-                  longueur: LONGUEURS_RIB.cleRib,
-                  inputMode: "numeric",
-                  className: "fr-col-lg-2 fr-col-2",
-                },
-              ]}
-              valeurs={CHAMPS_RIB.map((nom) => champ.state.value[nom])}
-              onChange={(valeurs) =>
-                champ.handleChange(
-                  Object.fromEntries(
-                    CHAMPS_RIB.map((nom, index) => [nom, valeurs[index]]),
-                  ) as ChampsRib,
-                )
-              }
-              onBlur={champ.handleBlur}
-              filtrer={(saisie) =>
-                saisie.replace(/[^0-9A-Za-z]/g, "").toUpperCase()
-              }
-              erreur={
-                champ.state.meta.isValid
-                  ? undefined
-                  : champ.state.meta.errors.at(0)?.message
-              }
+          {type === "RIB" && (
+            <formulaire.Field
+              name="rib"
+              children={(champ) => (
+                <ChampsSegmentes
+                  className="fr-col-12"
+                  legende="Relevé d'identité bancaire"
+                  description="Vous pouvez coller votre RIB complet dans le premier champ"
+                  estRequis={true}
+                  segments={[
+                    {
+                      label: "Code banque",
+                      longueur: LONGUEURS_RIB.codeBanque,
+                      inputMode: "numeric",
+                      className: "fr-col-md-3 fr-col-6",
+                    },
+                    {
+                      label: "Code guichet",
+                      longueur: LONGUEURS_RIB.codeGuichet,
+                      inputMode: "numeric",
+                      className: "fr-col-md-3 fr-col-6",
+                    },
+                    {
+                      label: "Numéro de compte",
+                      longueur: LONGUEURS_RIB.numeroCompte,
+                      className: "fr-col-md-4 fr-col-10",
+                    },
+                    {
+                      label: "Clé RIB",
+                      longueur: LONGUEURS_RIB.cleRib,
+                      inputMode: "numeric",
+                      className: "fr-col-md-2 fr-col-2",
+                    },
+                  ]}
+                  valeurs={CHAMPS_RIB.map((nom) => champ.state.value[nom])}
+                  onChange={(valeurs) =>
+                    champ.handleChange(
+                      Object.fromEntries(
+                        CHAMPS_RIB.map((nom, index) => [nom, valeurs[index]]),
+                      ) as ChampsRib,
+                    )
+                  }
+                  onBlur={champ.handleBlur}
+                  filtrer={(saisie) =>
+                    saisie.replace(/[^0-9A-Za-z]/g, "").toUpperCase()
+                  }
+                  erreur={
+                    champ.state.meta.isValid
+                      ? undefined
+                      : champ.state.meta.errors.at(0)?.message
+                  }
+                />
+              )}
             />
           )}
-        />
-      )}
 
-      {type === "IBAN" && (
-        <formulaire.Field
-          name="iban"
-          children={(champ) => (
-            <FormInput
-              label="IBAN"
-              hintText="Exemple : FR76 1234 5678 9012 3456 7890 189"
-              estRequis={true}
-              champ={champ}
-              nativeInputProps={{
-                maxLength: 42,
-                autoComplete: "off",
-                spellCheck: false,
-                value: champ.state.value,
-                onChange: (e) =>
-                  champ.handleChange(e.target.value.toUpperCase()),
-                onBlur: champ.handleBlur,
-              }}
+          {type === "IBAN" && (
+            <formulaire.Field
+              name="iban"
+              children={(champ) => (
+                <FormInput
+                  label="IBAN"
+                  hintText="Exemple : FR76 1234 5678 9012 3456 7890 189"
+                  estRequis={true}
+                  champ={champ}
+                  nativeInputProps={{
+                    maxLength: 42,
+                    autoComplete: "off",
+                    spellCheck: false,
+                    value: champ.state.value,
+                    onChange: (e) =>
+                      champ.handleChange(e.target.value.toUpperCase()),
+                    onBlur: champ.handleBlur,
+                  }}
+                />
+              )}
             />
           )}
-        />
-      )}
 
-      {avertissement && (
-        <Alert
-          className="fr-mb-3w"
-          severity="warning"
-          small
-          description={`${avertissement} Vérifiez votre saisie : vous pouvez néanmoins continuer, vos coordonnées seront contrôlées par nos équipes.`}
-        />
-      )}
+          {avertissement && (
+            <Alert
+              className="fr-mb-3w"
+              severity="warning"
+              small
+              description={`${avertissement} Vérifiez votre saisie : vous pouvez néanmoins continuer, vos coordonnées seront contrôlées par nos équipes.`}
+            />
+          )}
 
-      {type !== "" && (
-        <>
-          <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
-            <div className="fr-col-12 fr-col-md-6">
-              <div
-                style={{ display: "flex", gap: "1rem", alignItems: "flex-end" }}
-              >
-                <div className="fr-mb-3w" style={{ flexShrink: 0 }}>
-                  <LogoEtablissement etablissement={etablissement} />
+          {type !== "" && (
+            <>
+              <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+                <div className="fr-col-12">
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "1rem",
+                      alignItems: "flex-end",
+                    }}
+                  >
+                    <div className="fr-mb-3w" style={{ flexShrink: 0 }}>
+                      <LogoEtablissement etablissement={etablissement} />
+                    </div>
+                    <div style={{ flexGrow: 1 }}>
+                      <formulaire.Field
+                        name="nomBanque"
+                        children={(champ) => (
+                          <FormInput
+                            label="Établissement bancaire"
+                            hintText={
+                              etablissement
+                                ? "Reconnu d'après le code banque"
+                                : "Nom de votre banque"
+                            }
+                            estRequis={true}
+                            champ={champ}
+                            nativeInputProps={{
+                              maxLength: 255,
+                              value: champ.state.value,
+                              onChange: (e) =>
+                                champ.handleChange(e.target.value),
+                              onBlur: champ.handleBlur,
+                            }}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div style={{ flexGrow: 1 }}>
+                <div className="fr-col-12">
                   <formulaire.Field
-                    name="nomBanque"
+                    name="titulaireDuCompte"
                     children={(champ) => (
                       <FormInput
-                        label="Établissement bancaire"
-                        hintText={
-                          etablissement
-                            ? "Reconnu d'après le code banque"
-                            : "Nom de votre banque"
-                        }
+                        label="Titulaire du compte"
+                        hintText="Tel qu'il figure sur votre relevé bancaire"
                         estRequis={true}
                         champ={champ}
                         nativeInputProps={{
@@ -405,29 +449,10 @@ export const EtapeReferenceBancaire = ({
                   />
                 </div>
               </div>
-            </div>
-            <div className="fr-col-12 fr-col-md-6">
-              <formulaire.Field
-                name="titulaireDuCompte"
-                children={(champ) => (
-                  <FormInput
-                    label="Titulaire du compte"
-                    hintText="Tel qu'il figure sur votre relevé bancaire"
-                    estRequis={true}
-                    champ={champ}
-                    nativeInputProps={{
-                      maxLength: 255,
-                      value: champ.state.value,
-                      onChange: (e) => champ.handleChange(e.target.value),
-                      onBlur: champ.handleBlur,
-                    }}
-                  />
-                )}
-              />
-            </div>
-          </div>
-        </>
-      )}
+            </>
+          )}
+        </div>
+      </div>
 
       <ButtonsGroup
         className="fr-mt-3w"
@@ -438,7 +463,14 @@ export const EtapeReferenceBancaire = ({
           {
             children: "Annuler",
             priority: "tertiary no outline",
+            nativeButtonProps: { type: "button" },
             onClick: annuler,
+          },
+          {
+            children: "Changer de fichier",
+            priority: "tertiary",
+            nativeButtonProps: { type: "button" },
+            onClick: etapePrecedente,
           },
           {
             children: "Avancer vers l'étape suivante",
