@@ -1,4 +1,4 @@
-<div class="fr-tile fr-tile--{{ direction }} fr-enlarge-link" id="{{ id }}">
+<div class="fr-tile fr-tile--{{ direction }}{{ icon is defined and icon ? '' : ' fr-tile--no-icon' }} fr-enlarge-link" id="{{ id }}">
     <div class="fr-tile__body">
         <div class="fr-tile__content">
             {% if badge is defined and badge %}
@@ -6,7 +6,7 @@
                     <p class="fr-badge fr-badge--sm fr-badge--info">{{ badge }}</p>
                 </div>
             {% endif %}
-            <h3 class="fr-tile__title">
+            <h3 class="fr-tile__title {{ titleClass is defined and titleClass ? titleClass : '' }}">
                 {% if activate %}
                     <a href="{{ url }}">{{ title }}</a>
                 {% else %}
@@ -25,14 +25,16 @@
             {% endif %}
         </div>
     </div>
-    {% set linkIcon = asset('dsfr/artwork/pictograms/'~icon~'.svg')~'#artwork-' %}
-    <div class="fr-tile__header">
-        <div class="fr-tile__pictogram">
-            <svg aria-hidden="true" class="fr-artwork" viewBox="0 0 80 80" width="80px" height="80px">
-                <use class="fr-artwork-decorative" href="{{ linkIcon~'decorative' }}"></use>
-                <use class="fr-artwork-minor" href="{{ linkIcon~'minor' }}"></use>
-                <use class="fr-artwork-major" href="{{ linkIcon~'major' }}"></use>
-            </svg>
+    {% if icon is defined and icon %}
+        {% set linkIcon = asset('dsfr/artwork/pictograms/'~icon~'.svg')~'#artwork-' %}
+        <div class="fr-tile__header">
+            <div class="fr-tile__pictogram">
+                <svg aria-hidden="true" class="fr-artwork" viewBox="0 0 80 80" width="80px" height="80px">
+                    <use class="fr-artwork-decorative" href="{{ linkIcon~'decorative' }}"></use>
+                    <use class="fr-artwork-minor" href="{{ linkIcon~'minor' }}"></use>
+                    <use class="fr-artwork-major" href="{{ linkIcon~'major' }}"></use>
+                </svg>
+            </div>
         </div>
-    </div>
+    {% endif %}
 </div>
