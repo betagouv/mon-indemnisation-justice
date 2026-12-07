@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -eu
+
 # ROOT fait référence à la racine du dépôt
 ROOT=$(cd $(dirname ${BASH_SOURCE[0]})/../.. && pwd)
 SYMFONY_ROOT="${ROOT}/backend"
