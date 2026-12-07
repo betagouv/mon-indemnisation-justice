@@ -75,6 +75,7 @@ class DeclarationBrisPorteFDOEntitylistener
             do {
                 $reference = $this->generateurCodeInvitation->generer();
             } while (null !== $repository->findOneBy(['reference' => $reference]));
+
             $declaration->setReference($reference);
 
             $this->invitationsAEnvoyer[$declaration->getId()->toRfc4122()] = $declaration;

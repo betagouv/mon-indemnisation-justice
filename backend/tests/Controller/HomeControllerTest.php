@@ -15,40 +15,67 @@ class HomeControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur, sur la page d'accueil je dois voir les deux tuiles : bris de porte et déni de justice.
+     * ETQ visiteur, sur la page d'accueil je dois voir les 3 tuiles de profil : particulier, entreprise, avocat.
      */
-    public function testAccueilPresenteLesDeuxBriques(): void
+    public function testAccueilPresenteLesTroisTuilesDeProfil(): void
     {
         $crawler = $this->client->request('GET', '/');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Bienvenue sur Mon Indemnisation Justice');
 
-        $this->assertCount(1, $crawler->selectLink('Déclarer un bris de porte'));
-        $this->assertCount(1, $crawler->selectLink('Déclarer un déni de justice'));
+        $this->assertSelectorTextContains('h1', 'Le Ministère de la Justice peut vous indemniser.');
+
+        $this->assertCount(1, $crawler->selectLink('Particulier (personne physique)'));
+        $this->assertCount(1, $crawler->selectLink('Entreprise, organisme ou collectivité (personne morale)'));
+        $this->assertCount(1, $crawler->selectLink('Avocat'));
     }
 
     /**
-     * ETQ visiteur, la tuile "bris de porte" doit m'amener sur la page dédiée au bris de porte.
+     * ETQ visiteur, choisir un profil sur la page d'accueil m'amène sur la page de choix du motif avec ce profil.
      */
-    public function testTuileBrisDePorteMeneVersLaPageBrisDePorte(): void
+    public function testTuileDeProfilMeneVersLePageDeChoixDuMotif(): void
     {
         $crawler = $this->client->request('GET', '/');
 
-        $lien = $crawler->selectLink('Déclarer un bris de porte')->link();
+        $lien = $crawler->selectLink('Particulier (personne physique)')->link();
+
+        $this->assertSame('/motif/particulier', parse_url($lien->getUri(), PHP_URL_PATH));
+    }
+
+    /**
+     * ETQ visiteur, un profil absent ou inconnu dans l'URL de choix du motif ne doit correspondre à aucune route.
+     */
+    public function testChoixDuMotifAvecProfilInconnuRenvoie404(): void
+    {
+        $this->client->request('GET', '/motif');
+        $this->assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/motif/inconnu');
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * ETQ visiteur, la tuile "bris de porte" de la page de choix du motif doit m'amener sur la page dédiée au bris
+     * de porte.
+     */
+    public function testTuileBrisDePorteMeneVersLaPageBrisDePorte(): void
+    {
+        $crawler = $this->client->request('GET', '/motif/particulier');
+
+        $lien = $crawler->selectLink('Un bris de porte')->link();
 
         $this->assertSame('/bris-de-porte/', parse_url($lien->getUri(), PHP_URL_PATH));
     }
 
     /**
-     * ETQ visiteur, dans un environnement où la brique dysfonctionnement est exposée, la tuile "déni de justice" est un
-     * lien actif vers "/dysfonctionnement", sans mention "Bientôt disponible".
+     * ETQ visiteur, dans un environnement où la brique dysfonctionnement est exposée, la tuile "déni de justice" de
+     * la page de choix du motif est un lien actif vers "/dysfonctionnement", sans mention "Bientôt disponible".
      */
     public function testTuileDeniDeJusticeActiveQuandDysfonctionnementExpose(): void
     {
-        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/motif/particulier');
 
-        $lien = $crawler->selectLink('Déclarer un déni de justice')->link();
+        $lien = $crawler->selectLink('Un délai déraisonnable de procédure judiciaire')->link();
 
         $this->assertSame('/dysfonctionnement', parse_url($lien->getUri(), PHP_URL_PATH));
         $this->assertStringNotContainsString('Bientôt disponible', $crawler->text());
