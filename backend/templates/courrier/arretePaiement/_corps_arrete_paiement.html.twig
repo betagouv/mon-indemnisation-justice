@@ -43,8 +43,13 @@
     <b><u>Article 1er</u></b>. - Il est alloué à {{ dossier.requerantPersonne.nomComplet }} la somme
     de {{ montantLitteral }} pour les causes sus-énoncées.</p>
 <p>
-    <b><u>Article 2.</u></b> - Cette somme sera versée sur le compte bancaire de {{ dossier.requerantPersonne.nomComplet }}
-    ouvert à la banque ?BANQUE?.
+    <b><u>Article 2.</u></b> - Cette somme sera versée sur
+    {% if dossier.referenceBancaire.nomAvocat ?? null %}
+        le compte CARPA de Maître {{ dossier.referenceBancaire.nomAvocat }}, avocat de {{ dossier.requerantPersonne.nomComplet }},
+    {% else %}
+        le compte bancaire de {{ dossier.requerantPersonne.nomComplet }}
+    {% endif %}
+    ouvert à la banque {{ (dossier.referenceBancaire.nomBanque ?? null) ?: '?BANQUE?' }}.
 </p>
 <p>
     <b><u>Article 3.</u></b> - Le montant de cette indemnité sera imputé sur les crédits inscrits au programme

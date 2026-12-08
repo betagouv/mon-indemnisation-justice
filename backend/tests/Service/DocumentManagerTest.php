@@ -100,6 +100,56 @@ class DocumentManagerTest extends WebTestCase
         }
     }
 
+    /**
+     * La déclaration d'acceptation à signer électroniquement désigne le compte sur lequel verser l'indemnité : celui du
+     * requérant, ou le compte CARPA de son avocat.
+     */
+    public function testGenererDeclarationAcceptationCompteCarpa(): void
+    {
+        $dossier = $this->getDossierEligibleSignatureElectronique();
+
+        $declaration = $this->documentManager->generer(
+            $dossier,
+            DocumentType::TYPE_FORMULAIRE_ACCEPTATION,
+            montantIndemnisation: 1234.56,
+            contexte: ['signature' => ['lieu' => 'Paris', 'rib' => 'RIB 30004 00031 12345678901 43', 'avocat' => 'Marie Durand']],
+        );
+
+        $texte = implode(PHP_EOL, $this->extraireTexteDocument($declaration));
+
+        $this->assertStringContainsString('Maître Marie Durand', $texte);
+        $this->assertStringContainsString('RIB 30004 00031 12345678901 43', $texte);
+    }
+
+    public function testGenererDeclarationAcceptationCompteRequerant(): void
+    {
+        $dossier = $this->getDossierEligibleSignatureElectronique();
+
+        $declaration = $this->documentManager->generer(
+            $dossier,
+            DocumentType::TYPE_FORMULAIRE_ACCEPTATION,
+            montantIndemnisation: 1234.56,
+            contexte: ['signature' => ['lieu' => 'Paris', 'rib' => 'RIB 30004 00031 12345678901 43', 'avocat' => null]],
+        );
+
+        $texte = implode(PHP_EOL, $this->extraireTexteDocument($declaration));
+
+        // La mention du compte CARPA reste à compléter, sans nom d'avocat
+        $this->assertStringContainsString('sur le compte CARPA de l’avocat, Maître', $texte);
+        $this->assertStringNotContainsString('Marie Durand', $texte);
+    }
+
+    protected function getDossierEligibleSignatureElectronique(): Dossier
+    {
+        $dossier = array_find(
+            $this->em->getRepository(Dossier::class)->listerDossierParEtat(EtatDossierType::DOSSIER_OK_A_APPROUVER),
+            fn (Dossier $dossier) => $dossier->estEligibleSignatureElectronique()
+        );
+        $this->assertNotNull($dossier);
+
+        return $dossier;
+    }
+
     protected function extraireTexteDocument(Document $document): array
     {
         return $this->extraireTextePDf($this->storage->read($document->getFilename()));

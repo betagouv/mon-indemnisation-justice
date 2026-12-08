@@ -198,8 +198,14 @@ class DocumentManager
         );
     }
 
-    public function generer(Dossier $dossier, DocumentType $type, ?float $montantIndemnisation = null, ?MotifRejetBrisPorte $motifRejet = null): Document
-    {
+    public function generer(
+        Dossier $dossier,
+        DocumentType $type,
+        ?float $montantIndemnisation = null,
+        ?MotifRejetBrisPorte $motifRejet = null,
+        array $contexte = [],
+        bool $extraireObjets = false,
+    ): Document {
         if (!$type->estEditableAgent()) {
             throw new \LogicException("Les documents de type '$type->value' ne sont pas éditables");
 
@@ -210,10 +216,11 @@ class DocumentManager
                 $this->genererCorps($dossier, $type, $montantIndemnisation, $motifRejet)
             )->setMetaDonnees(array_merge(
                 $montantIndemnisation ? ['montantIndemnisation' => $montantIndemnisation, 'indemnisation' => true] : [],
-                $motifRejet ? ['motifRejet' => $motifRejet->value, 'indemnisation' => false] : []
+                $motifRejet ? ['motifRejet' => $motifRejet->value, 'indemnisation' => false] : [],
+                $contexte
             ));
 
-        $document = $this->imprimanteCourrier->imprimerDocument($document)
+        $document = $this->imprimanteCourrier->imprimerDocument($document, $extraireObjets)
             ->setOriginalFilename($type->nommerFichier($dossier));
 
         $this->em->persist($document);
@@ -285,7 +292,8 @@ class DocumentManager
         $zip = new \ZipArchive();
         $zipName = tempnam(sys_get_temp_dir(), "zip_dossier_{$dossier->getId()}");
 
-        if (true !== $zip->open($zipName, \ZipArchive::CREATE)) {
+        // `tempnam()` crée un fichier vide : `OVERWRITE` évite de l'ouvrir comme une archive (déprécié)
+        if (true !== $zip->open($zipName, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
             throw new \RuntimeException('Cannot open '.$zipName);
         }
 
@@ -304,12 +312,34 @@ class DocumentManager
         }
         // Ajouter la pièce d'identité ...
         $this->fusionnerEtAjouterAuZip($zip, "Pièce d'identité.pdf", $dossier->getDocumentsParType(DocumentType::TYPE_CARTE_IDENTITE));
-        // ...  le RIB ...
-        $this->fusionnerEtAjouterAuZip($zip, "Relevé d'identité bancaire.pdf", $dossier->getDocumentsParType(DocumentType::TYPE_RIB));
+        // ...  le RIB : celui téléversé à l'appui des coordonnées bancaires saisies lors de la signature, sinon ceux
+        // joints au dossier par le requérant ...
+        if (!$this->ajouterReleveIdentiteBancaire($zip, $dossier)) {
+            $this->fusionnerEtAjouterAuZip($zip, "Relevé d'identité bancaire.pdf", $dossier->getDocumentsParType(DocumentType::TYPE_RIB));
+        }
         // ... et le K-Bis
         $this->fusionnerEtAjouterAuZip($zip, 'Extrait K-bis.pdf', $dossier->getDocumentsParType(DocumentType::TYPE_EXTRAIT_KBIS));
 
         return $zip;
+    }
+
+    /**
+     * Ajoute le relevé d'identité bancaire téléversé à l'appui de la référence bancaire du dossier, converti en PDF s'il
+     * s'agit d'une image.
+     *
+     * @return bool si le dossier dispose d'un relevé d'identité bancaire rattaché à sa référence bancaire
+     */
+    private function ajouterReleveIdentiteBancaire(\ZipArchive $zip, Dossier $dossier): bool
+    {
+        $document = $dossier->getReferenceBancaire()?->getDocument();
+
+        if (null === $document) {
+            return false;
+        }
+
+        $this->fusionnerEtAjouterAuZip($zip, "Relevé d'identité bancaire.pdf", [$document]);
+
+        return true;
     }
 
     /**

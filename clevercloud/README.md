@@ -23,9 +23,4 @@ git fetch origin --prune 'refs/heads/deploy/*:refs/remotes/origin/deploy/*' && g
 
 ### Provisionnement de PostgreSQL
 
-Pour chaque application de test, créer un utilisateur et sa base du même nom :
-
-```bash
-psql "${DATABASE_URL}" -c "CREATE ROLE ${DATABASE} LOGIN PASSWORD ${PASSWORD}"
-psql "${DATABASE_URL}" -c "CREATE DATABASE ${DATABASE} OWNER ${DATABASE}"
-```
+Pour chaque application de test, créer une base de données.
