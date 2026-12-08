@@ -121,6 +121,7 @@ export const SignatureElectroniqueModale = ({
   onDemarrer: (contexte: ContexteSignatureElectronique) => Promise<void>;
 }) => {
   const [sauvegardeEnCours, setSauvegardeEnCours] = useState<boolean>(false);
+  const [fichierRib, setFichierRib] = useState<File | undefined>();
   const [referenceBancaire, setReferenceBancaire] = useState<
     ReferenceBancaire | undefined
   >();
@@ -144,13 +145,15 @@ export const SignatureElectroniqueModale = ({
       composant: ({ setEtape, suivante }) => (
         <EtapeReferenceBancaire
           dossier={dossier}
+          fichier={fichierRib}
           referenceBancaire={referenceBancaire}
           annuler={() => {
             _modale.close();
             setEtape("INTRO");
           }}
-          etapeSuivante={(referenceBancaire) => {
+          etapeSuivante={(referenceBancaire, fichier) => {
             setReferenceBancaire(referenceBancaire);
+            setFichierRib(fichier);
             suivante();
           }}
         />
@@ -167,13 +170,13 @@ export const SignatureElectroniqueModale = ({
           }}
           etapePrecedente={precedente}
           confirmer={async () => {
-            if (!referenceBancaire) {
+            if (!fichierRib || !referenceBancaire) {
               setEtape("RIB");
               return;
             }
 
             setSauvegardeEnCours(true);
-            await onDemarrer(referenceBancaire);
+            await onDemarrer({ ...referenceBancaire, fichier: fichierRib });
             setSauvegardeEnCours(false);
             _modale.close();
           }}
@@ -200,7 +203,7 @@ export const SignatureElectroniqueModale = ({
       />
       <_modale.Component
         title={"Accepter l'indemnisation"}
-        size="large"
+        size={parcours.etape === "RIB" ? "full" : "large"}
         concealingBackdrop={!sauvegardeEnCours}
       >
         <Parcours parcours={parcours} />

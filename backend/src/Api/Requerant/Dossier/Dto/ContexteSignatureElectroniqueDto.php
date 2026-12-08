@@ -35,6 +35,12 @@ class ContexteSignatureElectroniqueDto
     #[Assert\Length(max: 255)]
     public ?string $titulaireDuCompte = null;
 
+    /**
+     * Le nom de l'avocat si le requérant a déclaré qu'il s'agit du compte CARPA de son avocat, vide sinon.
+     */
+    #[Assert\Length(max: 255)]
+    public ?string $nomAvocat = null;
+
     #[Assert\Callback]
     public function validerChampsDuType(ExecutionContextInterface $contexte): void
     {
@@ -76,6 +82,7 @@ class ContexteSignatureElectroniqueDto
 
         return $referenceBancaire
             ->setNomBanque(trim($this->nomBanque))
-            ->setTitulaireDuCompte(trim($this->titulaireDuCompte));
+            ->setTitulaireDuCompte(trim($this->titulaireDuCompte))
+            ->setNomAvocat($this->nomAvocat);
     }
 }

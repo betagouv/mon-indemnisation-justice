@@ -49,6 +49,13 @@ class ReferenceBancaire
     #[ORM\Column]
     protected string $titulaireDuCompte;
 
+    /**
+     * Nom de l'avocat, lorsque le compte est le compte CARPA (Caisse autonome des règlements pécuniaires des avocats) de
+     * l'avocat du requérant, déclaré comme tel par ce dernier : rien dans un RIB ne permet de l'identifier.
+     */
+    #[ORM\Column(nullable: true)]
+    protected ?string $nomAvocat = null;
+
     #[ORM\ManyToOne(targetEntity: EtablissementBancaire::class)]
     #[ORM\JoinColumn(name: 'etablissement_code_banque', referencedColumnName: 'code_banque', nullable: true, onDelete: 'SET NULL')]
     protected ?EtablissementBancaire $etablissement = null;
@@ -57,7 +64,7 @@ class ReferenceBancaire
     protected \DateTimeImmutable $dateCreation;
 
     /**
-     * Relevé d'identité bancaire (PDF) généré à partir de ces coordonnées, transmis au bureau du budget.
+     * Relevé d'identité bancaire téléversé par le requérant à l'appui de ces coordonnées, transmis au bureau du budget.
      */
     #[ORM\OneToOne(targetEntity: Document::class, cascade: ['persist'])]
     #[ORM\JoinColumn(name: 'document_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -249,6 +256,27 @@ class ReferenceBancaire
         $this->titulaireDuCompte = $titulaireDuCompte;
 
         return $this;
+    }
+
+    public function getNomAvocat(): ?string
+    {
+        return $this->nomAvocat;
+    }
+
+    /**
+     * @param string|null $nomAvocat le nom de l'avocat titulaire du compte CARPA, ou `null` pour un compte du requérant
+     */
+    public function setNomAvocat(?string $nomAvocat): ReferenceBancaire
+    {
+        $nomAvocat = null !== $nomAvocat ? trim($nomAvocat) : null;
+        $this->nomAvocat = '' !== $nomAvocat ? $nomAvocat : null;
+
+        return $this;
+    }
+
+    public function estCompteCarpa(): bool
+    {
+        return null !== $this->nomAvocat;
     }
 
     public function getEtablissement(): ?EtablissementBancaire

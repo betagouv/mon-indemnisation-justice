@@ -28,11 +28,14 @@ export type NouvellePieceJointe = {
 };
 
 /**
- * Les coordonnées bancaires saisies, enregistrées sur le dossier au démarrage de la signature.
+ * Les coordonnées bancaires saisies et le fichier du RIB, enregistrés sur le dossier au démarrage de la signature.
  *
  * @see backend/src/Api/Requerant/Dossier/Dto/ContexteSignatureElectroniqueDto.php
  */
-export type ContexteSignatureElectronique = ReferenceBancaire;
+export type ContexteSignatureElectronique = ReferenceBancaire & {
+  /** Le fichier du relevé d'identité bancaire téléversé par le requérant */
+  fichier: File;
+};
 
 export interface DossierManagerInterface {
   //aDossier(reference: string): Promise<boolean>;
@@ -259,6 +262,23 @@ export class ApiDossierManager implements DossierManagerInterface {
     }
   }
 
+  /**
+   * Les coordonnées bancaires en champs de formulaire, accompagnées du fichier du RIB.
+   */
+  protected formDataSignature({
+    fichier,
+    ...referenceBancaire
+  }: ContexteSignatureElectronique): FormData {
+    const payload = new FormData();
+
+    Object.entries(referenceBancaire).forEach(([champ, valeur]) =>
+      payload.append(champ, valeur ?? ""),
+    );
+    payload.append("fichier", fichier, fichier.name);
+
+    return payload;
+  }
+
   async demarrerSignature(
     id: number,
     contexte: ContexteSignatureElectronique,
@@ -268,11 +288,11 @@ export class ApiDossierManager implements DossierManagerInterface {
       `/api/requerant/dossier/bris-de-porte/${id}/demarrer-signature`,
       {
         method: "POST",
+        // Pas de `Content-Type` : le navigateur le définit, avec la délimitation des parties du `FormData`
         headers: {
           Accept: "application/json",
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify(contexte),
+        body: this.formDataSignature(contexte),
       },
     );
 

@@ -312,9 +312,9 @@ class DocumentManager
         }
         // Ajouter la pièce d'identité ...
         $this->fusionnerEtAjouterAuZip($zip, "Pièce d'identité.pdf", $dossier->getDocumentsParType(DocumentType::TYPE_CARTE_IDENTITE));
-        // ...  le RIB : celui généré d'après les coordonnées saisies (ajouté tel quel, la fusion ne lisant pas les PDF
-        // imprimés par Firefox), sinon ceux téléversés par le requérant ...
-        if (!$this->ajouterReleveIdentiteBancaireGenere($zip, $dossier)) {
+        // ...  le RIB : celui téléversé à l'appui des coordonnées bancaires saisies lors de la signature, sinon ceux
+        // joints au dossier par le requérant ...
+        if (!$this->ajouterReleveIdentiteBancaire($zip, $dossier)) {
             $this->fusionnerEtAjouterAuZip($zip, "Relevé d'identité bancaire.pdf", $dossier->getDocumentsParType(DocumentType::TYPE_RIB));
         }
         // ... et le K-Bis
@@ -324,9 +324,12 @@ class DocumentManager
     }
 
     /**
-     * @return bool si le relevé d'identité bancaire généré d'après la référence bancaire du dossier a été ajouté
+     * Ajoute le relevé d'identité bancaire téléversé à l'appui de la référence bancaire du dossier, converti en PDF s'il
+     * s'agit d'une image.
+     *
+     * @return bool si le dossier dispose d'un relevé d'identité bancaire rattaché à sa référence bancaire
      */
-    private function ajouterReleveIdentiteBancaireGenere(\ZipArchive $zip, Dossier $dossier): bool
+    private function ajouterReleveIdentiteBancaire(\ZipArchive $zip, Dossier $dossier): bool
     {
         $document = $dossier->getReferenceBancaire()?->getDocument();
 
@@ -334,13 +337,9 @@ class DocumentManager
             return false;
         }
 
-        try {
-            return $zip->addFromString("Relevé d'identité bancaire.pdf", $this->getContenuTexte($document));
-        } catch (FilesystemException|UnableToReadFile $e) {
-            $this->logger->warning("Relevé d'identité bancaire généré introuvable", ['id' => $document->getId(), 'erreur' => $e->getMessage()]);
+        $this->fusionnerEtAjouterAuZip($zip, "Relevé d'identité bancaire.pdf", [$document]);
 
-            return false;
-        }
+        return true;
     }
 
     /**

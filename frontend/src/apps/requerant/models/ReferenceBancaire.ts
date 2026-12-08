@@ -18,6 +18,8 @@ export type ReferenceBancaire = {
   iban: string;
   nomBanque: string;
   titulaireDuCompte: string;
+  /** Nom de l'avocat s'il s'agit du compte CARPA de l'avocat du requérant, vide sinon */
+  nomAvocat: string;
 };
 
 /**
