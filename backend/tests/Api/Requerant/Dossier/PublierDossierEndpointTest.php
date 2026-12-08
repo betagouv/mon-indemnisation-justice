@@ -27,7 +27,7 @@ class PublierDossierEndpointTest extends WebTestCase
 
     public function testPublierDossierOk()
     {
-        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquel.randt@courriel.fr']);
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
         /** @var Dossier $dossier */
         $dossier = $usager->getDossiersBrisDePorte()
             ->filter(

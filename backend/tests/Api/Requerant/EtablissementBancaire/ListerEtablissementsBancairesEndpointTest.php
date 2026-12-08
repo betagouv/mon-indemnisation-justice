@@ -23,7 +23,7 @@ class ListerEtablissementsBancairesEndpointTest extends WebTestCase
 
     public function testListeLesEtablissementsAvecLeurLogo(): void
     {
-        $this->client->loginUser($this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquel.randt@courriel.fr']), 'requerant');
+        $this->client->loginUser($this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']), 'requerant');
 
         $this->client->request('GET', '/api/requerant/etablissements-bancaires');
 

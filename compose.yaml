@@ -42,12 +42,14 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
   rabbitmq:
-    image: rabbitmq:4.1-management-alpine
+    build:
+      context: .docker/rabbitmq
+      dockerfile: Dockerfile
     hostname: rabbitmq
     volumes:
       - ./.docker/rabbitmq/data:/var/lib/rabbitmq:rw
-      - ./.docker/rabbitmq/conf/rabbitmq.conf:/etc/rabbitmq/conf.d/20-definitions.conf:ro
-      - ./.docker/rabbitmq/conf/definitions.json:/etc/rabbitmq/definitions.json:ro
+    environment:
+      - RABBITMQ_DEFINITIONS={"rabbit_version":"4.1.8","users":[{"name":"precondev","password":"precondev","tags":["administrator"],"limits":{}}],"vhosts":[{"name":"/"},{"name":"dev"},{"name":"test"}],"permissions":[{"user":"precondev","vhost":"/","configure":".*","write":".*","read":".*"},{"user":"precondev","vhost":"dev","configure":".*","write":".*","read":".*"},{"user":"precondev","vhost":"test","configure":".*","write":".*","read":".*"}],"exchanges":[{"name":"messages","vhost":"dev","type":"fanout","durable":true,"auto_delete":false,"internal":false,"arguments":{}},{"name":"failed","vhost":"dev","type":"fanout","durable":true,"auto_delete":false,"internal":false,"arguments":{}},{"name":"messages","vhost":"test","type":"fanout","durable":true,"auto_delete":false,"internal":false,"arguments":{}},{"name":"failed","vhost":"test","type":"fanout","durable":true,"auto_delete":false,"internal":false,"arguments":{}}],"queues":[{"name":"messages","vhost":"dev","durable":true,"auto_delete":false,"arguments":{}},{"name":"failed","vhost":"dev","durable":true,"auto_delete":false,"arguments":{}},{"name":"messages","vhost":"test","durable":true,"auto_delete":false,"arguments":{}},{"name":"failed","vhost":"test","durable":true,"auto_delete":false,"arguments":{}}],"bindings":[{"source":"messages","vhost":"dev","destination":"messages","destination_type":"queue","routing_key":"","arguments":{}},{"source":"failed","vhost":"dev","destination":"failed","destination_type":"queue","routing_key":"","arguments":{}},{"source":"messages","vhost":"test","destination":"messages","destination_type":"queue","routing_key":"","arguments":{}},{"source":"failed","vhost":"test","destination":"failed","destination_type":"queue","routing_key":"","arguments":{}}]}
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -61,8 +63,8 @@ services:
   mercure:
     hostname: mercure
     build:
-      context: .
-      dockerfile: .docker/mercure/Dockerfile
+      context: .docker/mercure
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       - MERCURE_PUBLISHER_JWT_KEY=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
