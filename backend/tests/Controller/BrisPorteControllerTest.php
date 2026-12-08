@@ -411,7 +411,7 @@ class BrisPorteControllerTest extends WebTestCase
             $test = TestEligibiliteBrisPorte::fromArray([
                 // 'description' => 'Test complet',
                 'estVise' => true,
-                'usager' => $em->getRepository(Usager::class)->findOneBy(['email' => 'raquel.randt@courriel.fr']),
+                'usager' => $em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']),
                 'dateSoumission' => new \DateTimeImmutable()->modify('-2 minutes')]);
 
             $em->persist($test);

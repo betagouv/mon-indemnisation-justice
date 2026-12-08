@@ -13,7 +13,7 @@ class ListerDossierUsagerEndpointTest extends AbstractEndpointTestCase
     public function testListerDossiersUsagerOk()
     {
         $redacteur = $this->connexion('redacteur@justice.gouv.fr');
-        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'ray.keran@courriel.fr']);
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raykeran@courriel.fr']);
 
         $this->client->request('GET', "/api/agent/fip6/dossiers/usager/{$usager->getId()}");
 
