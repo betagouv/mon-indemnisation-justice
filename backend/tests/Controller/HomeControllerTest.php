@@ -11,7 +11,7 @@ class HomeControllerTest extends WebTestCase
 
     public function setUp(): void
     {
-        $this->client = self::createClient(['debug' => 0]);
+        $this->client = self::createClient();
     }
 
     /**
