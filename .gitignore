@@ -20,6 +20,7 @@ node_modules/
 
 /.php-cs-fixer.php
 .php-cs-fixer.cache
+backend/config/reference.php
 
 # IDE
 .idea/
