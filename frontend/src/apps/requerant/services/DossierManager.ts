@@ -9,7 +9,8 @@ import {
   plainToClassFromExist,
   plainToInstance,
 } from "class-transformer";
-import { ServiceIdentifier } from "inversify"; // Source - https://stackoverflow.com/a/61132308
+import { ServiceIdentifier } from "inversify";
+import { type ReferenceBancaire } from "@/apps/requerant/models/ReferenceBancaire.ts";
 
 // Source - https://stackoverflow.com/a/61132308
 // Posted by Terry, modified by community. See post 'Timeline' for change history
@@ -24,6 +25,16 @@ export type NouvellePieceJointe = {
   fichier: File;
   type: TypePieceJointe;
   contexte?: any;
+};
+
+/**
+ * Les coordonnées bancaires saisies et le fichier du RIB, enregistrés sur le dossier au démarrage de la signature.
+ *
+ * @see backend/src/Api/Requerant/Dossier/Dto/ContexteSignatureElectroniqueDto.php
+ */
+export type ContexteSignatureElectronique = ReferenceBancaire & {
+  /** Le fichier du relevé d'identité bancaire téléversé par le requérant */
+  fichier: File;
 };
 
 export interface DossierManagerInterface {
@@ -47,6 +58,11 @@ export interface DossierManagerInterface {
   mesDemandes(): Promise<DossierApercu[]>;
 
   soumettre(id: number): Promise<Dossier>;
+
+  demarrerSignature(
+    id: number,
+    contexte: ContexteSignatureElectronique,
+  ): Promise<Dossier>;
 
   accepter(id: number, declarationAcceptationSignee: File): Promise<Dossier>;
 }
@@ -246,6 +262,57 @@ export class ApiDossierManager implements DossierManagerInterface {
     }
   }
 
+  /**
+   * Les coordonnées bancaires en champs de formulaire, accompagnées du fichier du RIB.
+   */
+  protected formDataSignature({
+    fichier,
+    ...referenceBancaire
+  }: ContexteSignatureElectronique): FormData {
+    const payload = new FormData();
+
+    Object.entries(referenceBancaire).forEach(([champ, valeur]) =>
+      payload.append(champ, valeur ?? ""),
+    );
+    payload.append("fichier", fichier, fichier.name);
+
+    return payload;
+  }
+
+  async demarrerSignature(
+    id: number,
+    contexte: ContexteSignatureElectronique,
+  ): Promise<Dossier> {
+    const reponse = await fetch(
+      // Route 'api_requerant_dossier_bris_porte_demarrer_signature'
+      `/api/requerant/dossier/bris-de-porte/${id}/demarrer-signature`,
+      {
+        method: "POST",
+        // Pas de `Content-Type` : le navigateur le définit, avec la délimitation des parties du `FormData`
+        headers: {
+          Accept: "application/json",
+        },
+        body: this.formDataSignature(contexte),
+      },
+    );
+
+    const data = await reponse.json();
+
+    if (!reponse.ok) {
+      throw new Error(data.erreur ?? data.detail);
+    } else {
+      const dossier = plainToInstance(Dossier, data);
+      this.dossiers.set(id, {
+        original: dossier,
+        modifie: dossier,
+      });
+      // On vide la liste des dossiers pour forcer le rafraîchissement.
+      this.mesDossiers = undefined;
+
+      return dossier;
+    }
+  }
+
   async accepter(
     id: number,
     declarationAcceptationSignee: File,
@@ -271,8 +338,9 @@ export class ApiDossierManager implements DossierManagerInterface {
       },
     );
 
+    const data = await reponse.json();
+
     if (!reponse.ok) {
-      const data = await reponse.json();
       throw new Error(data.erreurs);
     } else {
       // On remplace le dossier brouillon par celui déposé

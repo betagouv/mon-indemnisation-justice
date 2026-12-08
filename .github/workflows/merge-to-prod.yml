@@ -23,9 +23,8 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@master
       - name: "Merger main dans prod"
-        uses: devmasx/merge-branch@master
+        uses: devmasx/merge-branch@dd60e3efede0524f24d3b0e08222634430dddbdf
         with:
           type: now
           from_branch: main

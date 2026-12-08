@@ -3,6 +3,9 @@
 
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+  # Domaine de l'application de signature LegalySpace (iframe), autorisé dans la CSP `frame-src`
+  env(LEGALYSPACE_BASE_APP_URI): 'https://esign.legalyspace.com'
 
 services:
   # default configuration for services in *this* file
@@ -65,27 +68,3 @@ services:
   Symfony\Component\DependencyInjection\ContainerInterface: '@service_container'
 
   Pentatrion\ViteBundle\Service\EntrypointsLookup: '@pentatrion_vite.entrypoints_lookup[_default]'
-
-when@prod:
-  services:
-    Aws\S3\S3Client:
-      arguments:
-        - version: 'latest'
-          region: '%env(resolve:SCW_REGION)%'
-          endpoint: '%env(resolve:SCW_HOST)%'
-          use_path_style_endpoint: true
-          credentials:
-            key: '%env(resolve:SCW_ACCESS_KEY)%'
-            secret: '%env(resolve:SCW_SECRET_KEY)%'
-
-when@develop:
-  services:
-    Aws\S3\S3Client:
-      arguments:
-        - version: 'latest'
-          region: '%env(resolve:SCW_REGION)%'
-          endpoint: '%env(resolve:SCW_HOST)%'
-          use_path_style_endpoint: true
-          credentials:
-            key: '%env(resolve:SCW_ACCESS_KEY)%'
-            secret: '%env(resolve:SCW_SECRET_KEY)%'
