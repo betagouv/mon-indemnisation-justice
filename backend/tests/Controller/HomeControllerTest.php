@@ -22,6 +22,7 @@ class HomeControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/');
 
         $this->assertResponseIsSuccessful();
+
         $this->assertSelectorTextContains('h1', 'Le Ministère de la Justice peut vous indemniser.');
 
         $this->assertCount(1, $crawler->selectLink('Particulier (personne physique)'));

@@ -1,16 +1,7 @@
-import {
-  Civilite,
-  Inscription,
-} from "@/apps/requerant/dossier/models/Inscription";
-import {
-  CreationDeCompte,
-  motDePasseValide,
-  RegleMotDePasse,
-} from "@common/composants/authentification/CreationDeCompte.tsx";
-import {
-  EcranFranceConnect,
-  TuileFranceConnect,
-} from "@common/composants/authentification/EcranFranceConnect.tsx";
+import { Civilite, Inscription } from "@/apps/requerant/dossier/models/Inscription";
+import { CreationDeCompte, motDePasseValide, RegleMotDePasse } from "@common/composants/authentification/CreationDeCompte.tsx";
+import { EcranFranceConnect, TuileFranceConnect } from "@common/composants/authentification/EcranFranceConnect.tsx";
+
 import FranceConnectButton from "@codegouvfr/react-dsfr/FranceConnectButton";
 import { instanceToPlain, plainToInstance } from "class-transformer";
 import { validate, ValidationError } from "class-validator";
