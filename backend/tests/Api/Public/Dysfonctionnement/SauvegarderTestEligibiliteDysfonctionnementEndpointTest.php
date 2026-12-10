@@ -32,7 +32,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
         // L'accès à cet endpoint requiert désormais un usager connecté (cf. PublicController::react()
         // qui bloque l'accès anonyme au test d'éligibilité) ; on se connecte par défaut pour ne pas
         // dupliquer ce login dans chaque test, sauf celui qui vérifie explicitement le rejet anonyme.
-        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquel.randt@courriel.fr']);
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
         $this->client->loginUser($usager, 'requerant');
     }
 
@@ -76,7 +76,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
 
         // initializeSession() crée une toute nouvelle session (distincte de celle que setUp() a pu
         // amorcer via loginUser()) : sans ce second login, la requête qui suit n'est plus authentifiée.
-        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquel.randt@courriel.fr']);
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
         $this->client->loginUser($usager, 'requerant');
 
         $this->put([
