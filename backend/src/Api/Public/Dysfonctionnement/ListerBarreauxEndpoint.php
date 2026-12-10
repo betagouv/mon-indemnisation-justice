@@ -11,8 +11,8 @@ use Symfony\Component\Routing\Attribute\Route;
     '/api/public/dysfonctionnement/barreaux',
     name: 'api_public_dysfonctionnement_barreaux',
     methods: ['GET'],
+    condition: 'est_prejudice_actif("SCELLE")',
     format: 'json',
-    env: ['dev', 'test', 'ci', 'develop'],
 )]
 class ListerBarreauxEndpoint
 {

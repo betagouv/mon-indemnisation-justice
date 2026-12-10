@@ -26,8 +26,8 @@ class PublicController extends AbstractController
     ) {
     }
 
-    #[Route('/dysfonctionnement/{extra}', name: 'public_dysfonctionnement_react', requirements: ['extra' => '.*'], env: ['dev', 'test', 'ci', 'develop'])]
-    #[Route('/delai-deraisonnable/{extra}', name: 'public_delai_resaisonnable_react', requirements: ['extra' => '.*'], env: ['dev', 'test', 'ci', 'develop'])]
+    #[Route('/dysfonctionnement/{extra}', name: 'public_dysfonctionnement_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("SCELLE")')]
+    #[Route('/delai-deraisonnable/{extra}', name: 'public_delai_resaisonnable_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("SCELLE")')]
     public function react(string $extra = ''): Response
     {
         $usager = $this->getUser();
@@ -48,11 +48,11 @@ class PublicController extends AbstractController
                         ->getToken(InscrireUsagerEndpoint::CSRF_INTENTION)->getValue(),
                 ],
             ],
-            'title' => 'test'
+            'title' => 'test',
         ]);
     }
 
-    #[Route('/dysfonctionnement/avocats/inscription', name: 'public_dysfonctionnement_avocats_inscription', methods: ['POST'], env: ['dev', 'test', 'ci', 'develop'])]
+    #[Route('/dysfonctionnement/avocats/inscription', name: 'public_dysfonctionnement_avocats_inscription', methods: ['POST'], condition: 'est_prejudice_actif("SCELLE")')]
     public function inscriptionAvocat(Request $request): Response
     {
         return $this->render('public/public.html.twig', [
@@ -68,7 +68,7 @@ class PublicController extends AbstractController
         ]);
     }
 
-    #[Route('/dysfonctionnement/avocats/connexion', name: 'public_dysfonctionnement_avocats_connexion', methods: ['POST'], env: ['dev', 'test', 'ci', 'develop'])]
+    #[Route('/dysfonctionnement/avocats/connexion', name: 'public_dysfonctionnement_avocats_connexion', methods: ['POST'], condition: 'est_prejudice_actif("SCELLE")')]
     public function connexionAvocat(Request $request): Response
     {
         $usager = $this->em->getRepository(Usager::class)->findAvocat($request->request->get('username'));

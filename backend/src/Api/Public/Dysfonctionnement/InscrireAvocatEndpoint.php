@@ -21,8 +21,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
     '/api/public/dysfonctionnement/inscription-avocat',
     name: 'api_public_dysfonctionnement_inscription_avocat',
     methods: ['POST'],
+    condition: 'est_prejudice_actif("SCELLE")',
     format: 'json',
-    env: ['dev', 'test', 'ci', 'develop'],
 )]
 class InscrireAvocatEndpoint
 {

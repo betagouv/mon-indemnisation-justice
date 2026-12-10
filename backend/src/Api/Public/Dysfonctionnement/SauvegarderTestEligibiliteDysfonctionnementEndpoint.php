@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-#[Route('/api/public/dysfonctionnement/test-eligibilite', name: 'api_public_dysfonctionnement_test_eligibilite', methods: ['PUT'], env: ['dev', 'test', 'ci', 'develop'])]
+#[Route('/api/public/dysfonctionnement/test-eligibilite', name: 'api_public_dysfonctionnement_test_eligibilite', methods: ['PUT'], condition: 'est_prejudice_actif("SCELLE")')]
 #[IsGranted(Usager::ROLE_REQUERANT)]
 class SauvegarderTestEligibiliteDysfonctionnementEndpoint
 {
