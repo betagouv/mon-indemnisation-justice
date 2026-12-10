@@ -78,7 +78,7 @@
             compte.
         </p>
 
-        {% set tilesSimulateurs = [
+        {% set tuilesSimulateurs = [
             {
                 id: 'simulateur-bris-de-porte',
                 direction: 'horizontal',
@@ -101,9 +101,9 @@
             }
         ] %}
         <div class="fr-grid-row fr-grid-row--gutters">
-            {% for tile in tilesSimulateurs %}
+            {% for tuile in tuilesSimulateurs %}
                 <div class="fr-col-12">
-                    {% include 'composant/tile.html.twig' with tile only %}
+                    {% include 'composant/tile.html.twig' with tuile only %}
                 </div>
             {% endfor %}
         </div>
@@ -111,7 +111,7 @@
         <h2 class="fr-mt-6w">Comment se déroule une demande d'indemnisation ?</h2>
         <p>Un parcours simple en 3 étapes, sans avoir besoin de vous déplacer.</p>
 
-        {% set cardsEtapes = [
+        {% set cartesEtapes = [
             {
                 id: 'etape-1',
                 badge: 'Étape 1',
@@ -132,9 +132,9 @@
             }
         ] %}
         <div class="fr-grid-row fr-grid-row--gutters">
-            {% for card in cardsEtapes %}
+            {% for carte in cartesEtapes %}
                 <div class="fr-col-12 fr-col-md-4">
-                    {% include 'composant/card.html.twig' with card only %}
+                    {% include 'composant/card.html.twig' with carte only %}
                 </div>
             {% endfor %}
         </div>

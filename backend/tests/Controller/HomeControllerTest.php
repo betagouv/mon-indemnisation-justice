@@ -2,18 +2,11 @@
 
 namespace MonIndemnisationJustice\Tests\Controller;
 
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 
-class HomeControllerTest extends WebTestCase
+class HomeControllerTest extends PrejudiceControllerTestCase
 {
-    protected KernelBrowser $client;
-
-    public function setUp(): void
-    {
-        $this->client = self::createClient();
-    }
-
     /**
      * ETQ visiteur, sur la page d'accueil je dois voir les 3 tuiles de profil : particulier, entreprise, avocat.
      */
@@ -67,18 +60,47 @@ class HomeControllerTest extends WebTestCase
         $this->assertSame('/bris-de-porte/', parse_url($lien->getUri(), PHP_URL_PATH));
     }
 
-    /**
-     * ETQ visiteur, dans un environnement où la brique dysfonctionnement est exposée, la tuile "déni de justice" de
-     * la page de choix du motif est un lien actif vers "/dysfonctionnement", sans mention "Bientôt disponible".
-     */
-    public function testTuileDeniDeJusticeActiveQuandDysfonctionnementExpose(): void
+    public static function prejudicesActifs(): array
     {
+        return [
+            'aucun préjudice' => ['', false, false],
+            'délai déraisonnable seul' => ['DELAI', true, false],
+            'scellés seuls' => ['SCELLE', false, true],
+            'les deux, avec casse et espaces' => [' delai , Scelle', true, true],
+            'valeur inconnue' => ['inconnu', false, false],
+        ];
+    }
+
+    /**
+     * ETQ visiteur, sur la page de choix du motif, les tuiles "délai déraisonnable" et "bien sous scellés" sont des
+     * liens actifs si le préjudice correspondant est activé via `MIJ_PREJUDICES_ACTIFS`, et portent le badge
+     * "Bientôt disponible" sinon.
+     */
+    #[DataProvider('prejudicesActifs')]
+    public function testTuilesMotifSelonPrejudicesActifs(string $prejudicesActifs, bool $delaiActif, bool $scelleActif): void
+    {
+        $this->activerPrejudices($prejudicesActifs);
+
         $crawler = $this->client->request('GET', '/motif/particulier');
+        $this->assertResponseIsSuccessful();
 
-        $lien = $crawler->selectLink('Un délai déraisonnable de procédure judiciaire')->link();
+        $this->assertTuileMotif($crawler->filter('#deni-de-justice'), 'Un délai déraisonnable de procédure judiciaire', $delaiActif);
+        $this->assertTuileMotif($crawler->filter('#scelles'), 'Un bien immobilier sous scellés', $scelleActif);
+    }
 
-        $this->assertSame('/dysfonctionnement', parse_url($lien->getUri(), PHP_URL_PATH));
-        $this->assertStringNotContainsString('Bientôt disponible', $crawler->text());
+    private function assertTuileMotif(Crawler $tuile, string $titre, bool $active): void
+    {
+        $this->assertCount(1, $tuile, "La tuile « $titre » doit être présente");
+        $this->assertSame($titre, $tuile->filter('.fr-tile__title a')->text());
+
+        if ($active) {
+            $this->assertStringStartsWith('/dysfonctionnement', (string) $tuile->filter('.fr-tile__title a')->attr('href'));
+            $this->assertCount(0, $tuile->filter('.fr-badge'), "La tuile « $titre » ne doit pas porter de badge");
+        } else {
+            $this->assertCount(0, $tuile->filter('.fr-tile__title a[href]'), "La tuile « $titre » ne doit pas être un lien actif");
+            $this->assertSame('true', $tuile->filter('.fr-tile__title a')->attr('aria-disabled'));
+            $this->assertSame('Bientôt disponible', $tuile->filter('.fr-badge')->text());
+        }
     }
 
     /**
