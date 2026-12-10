@@ -2,22 +2,11 @@
 
 namespace MonIndemnisationJustice\Tests\Controller;
 
-use MonIndemnisationJustice\Service\CollecteurEvenementBrevo;
-use MonIndemnisationJustice\Service\RegistreFonctionnalites;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class HomeControllerTest extends WebTestCase
+class HomeControllerTest extends PrejudiceControllerTestCase
 {
-    protected KernelBrowser $client;
-
-    public function setUp(): void
-    {
-        $this->client = self::createClient();
-    }
-
     /**
      * ETQ visiteur, sur la page d'accueil je dois voir les 3 tuiles de profil : particulier, entreprise, avocat.
      */
@@ -90,13 +79,7 @@ class HomeControllerTest extends WebTestCase
     #[DataProvider('prejudicesActifs')]
     public function testTuilesMotifSelonPrejudicesActifs(string $prejudicesActifs, bool $delaiActif, bool $scelleActif): void
     {
-        // Surcharge du conteneur Symfony avec un `RegistreFonctionnalites` initialisé sur la valeur donnée
-        $container = static::getContainer();
-        $container->set(RegistreFonctionnalites::class, new RegistreFonctionnalites(
-            $container->get(CollecteurEvenementBrevo::class),
-            'test',
-            $prejudicesActifs,
-        ));
+        $this->activerPrejudices($prejudicesActifs);
 
         $crawler = $this->client->request('GET', '/motif/particulier');
         $this->assertResponseIsSuccessful();

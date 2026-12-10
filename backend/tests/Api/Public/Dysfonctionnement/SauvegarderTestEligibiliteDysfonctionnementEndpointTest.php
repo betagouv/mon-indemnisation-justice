@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace MonIndemnisationJustice\Tests\Api\Public\Dysfonctionnement;
 
+use MonIndemnisationJustice\Tests\Controller\PrejudiceControllerTestCase;
+use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
 use MonIndemnisationJustice\Entity\Usager;
-use MonIndemnisationJustice\Tests\Api\Agent\Fip6\AbstractEndpointTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 #[CoversClass(SauvegarderTestEligibiliteDysfonctionnementEndpoint::class)]
-class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEndpointTestCase
+class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceControllerTestCase
 {
+    protected EntityManagerInterface $em;
+
     private const PAYLOAD_ELIGIBLE = [
         'procedureTerminee' => true,
         'dateDecision' => '2023-06-15',
@@ -28,6 +32,11 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
     public function setUp(): void
     {
         parent::setUp();
+
+        // Les routes `/dysfonctionnement/*` ne sont exposées que si le préjudice correspondant est actif
+        $this->activerPrejudices(DossierType::DELAI_DERAISONNABLE, DossierType::LOGEMENT_SOUS_SCELLE);
+
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
 
         // L'accès à cet endpoint requiert désormais un usager connecté (cf. PublicController::react()
         // qui bloque l'accès anonyme au test d'éligibilité) ; on se connecte par défaut pour ne pas

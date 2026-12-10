@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace MonIndemnisationJustice\Tests\Api\Public\Dysfonctionnement;
 
+use MonIndemnisationJustice\Tests\Controller\PrejudiceControllerTestCase;
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use PHPUnit\Framework\Attributes\CoversClass;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Dans une classe de test dédiée (et non dans SauvegarderTestEligibiliteDysfonctionnementEndpointTest,
  * dont les autres tests se connectent par défaut) pour avoir un client réellement anonyme dès le départ.
  */
 #[CoversClass(SauvegarderTestEligibiliteDysfonctionnementEndpoint::class)]
-class SauvegarderTestEligibiliteDysfonctionnementEndpointAnonymeTest extends WebTestCase
+class SauvegarderTestEligibiliteDysfonctionnementEndpointAnonymeTest extends PrejudiceControllerTestCase
 {
-    protected KernelBrowser $client;
-
     protected function setUp(): void
     {
-        $this->client = self::createClient();
+        parent::setUp();
+
+        // Les routes `/dysfonctionnement/*` ne sont exposées que si le préjudice correspondant est actif
+        $this->activerPrejudices(DossierType::DELAI_DERAISONNABLE, DossierType::LOGEMENT_SOUS_SCELLE);
     }
 
     public function testRejetteUnAppelAnonyme(): void
