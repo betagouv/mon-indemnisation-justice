@@ -22,6 +22,7 @@ class AppExtension extends AbstractExtension
         return [
             new TwigFunction('est_vite_server_actif', [AppRuntime::class, 'estViteServerActif']),
             new TwigFunction('vite_entree_existe', [AppRuntime::class, 'viteEntreeExiste']),
+            new TwigFunction('est_prejudice_actif', [AppRuntime::class, 'estPrejudiceActif']),
         ];
     }
 }

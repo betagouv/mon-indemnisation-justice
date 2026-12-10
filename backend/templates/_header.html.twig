@@ -103,7 +103,7 @@
 
                         <li class="fr-nav__item" data-fr-js-navigation-item="true">
                             {# Même règle que pour les routes `/dysfonctionnement/...` (voir `PublicController`) #}
-                            {% if app.environment in ['dev', 'test', 'ci', 'develop'] %}
+                            {% if est_prejudice_actif('DELAI') %}
                                 <a href="/dysfonctionnement/" class="fr-nav__link" {% if (app.current_route|default('')) starts with 'public_dysfonctionnement' %}aria-current="true" {% endif%}>Déni de justice</a>
                             {% else %}
                                 <a class="fr-nav__link" role="link" aria-disabled="true">Déni de justice</a>

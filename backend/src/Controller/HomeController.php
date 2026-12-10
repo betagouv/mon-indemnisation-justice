@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class HomeController extends AbstractController
 {
-    #[Route('/', name: 'app_homepage', condition: "est_prejudice_actif('brevo')")]
+    #[Route('/', name: 'app_homepage')]
     public function index(RegistreFonctionnalites $registreFonctionnalites): Response
     {
         return $this->render('home/index.html.twig', [

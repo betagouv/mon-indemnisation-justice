@@ -4,20 +4,22 @@ namespace MonIndemnisationJustice\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Controller\PublicController;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
-use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 #[CoversClass(PublicController::class)]
-class PublicControllerTest extends WebTestCase
+class PublicControllerTest extends PrejudiceControllerTestCase
 {
-    protected KernelBrowser $client;
     protected EntityManagerInterface $em;
 
     protected function setUp(): void
     {
-        $this->client = self::createClient();
+        parent::setUp();
+
+        // Les routes `/dysfonctionnement/*` ne sont exposées que si le préjudice correspondant est actif
+        $this->activerPrejudices(DossierType::DELAI_DERAISONNABLE, DossierType::LOGEMENT_SOUS_SCELLE);
+
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
     }
 
