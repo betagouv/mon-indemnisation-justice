@@ -12,8 +12,8 @@ use Symfony\Component\Routing\Attribute\Route;
     '/api/public/dysfonctionnement/avocats',
     name: 'api_public_dysfonctionnement_avocats_rechercher',
     methods: ['GET'],
+    condition: 'est_prejudice_actif("SCELLE")',
     format: 'json',
-    env: ['dev', 'test', 'ci', 'develop'],
 )]
 class RechercherAvocatEndpoint
 {

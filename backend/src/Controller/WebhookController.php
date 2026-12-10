@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/webhooks')]
 class WebhookController extends AbstractController
 {
-    #[Route('/brevo/evenement', name: 'webhook_brevo_evenement', methods: ['GET', 'POST'])]
+    #[Route('/brevo/evenement', name: 'webhook_brevo_evenement', methods: ['GET', 'POST'], condition: "est_fonctionnalite_active('brevo')")]
     /**
      * Permet de s'abonner à un évènement d'email depuis Brevo.
      */

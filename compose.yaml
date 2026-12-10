@@ -123,6 +123,7 @@ services:
       - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
     # Même `Caddyfile` qu'en test et en prod
     command: [ "frankenphp", "run", "--config", "/app/Caddyfile" ]
     restart: always
@@ -179,6 +180,7 @@ services:
       - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
     # Pas de `demarrage.sh` : dépendances et migrations sont gérées par le conteneur `symfony`
     entrypoint: [ ]
     # Redémarre `messenger:consume` à chaque modification du code PHP (cf. le script)
@@ -216,13 +218,7 @@ services:
         - DATABASE_URL=postgresql://precontentieux:precontentieux@postgres:5432/precontest?serverVersion=15&charset=utf8
         - BASE_URL=https://mon-indemnisation.justice.gouv.test
         - VITE_TELEPHONE_SERRURIER=${TELEPHONE_SERRURIER:-0123456789}
-
-        - PRECONTENTIEUX_COURRIEL_EQUIPE=equipe@precontentieux.anje-justice.dev
-        - COMPOSER_OPTS=
-        - VITE_CRISP_WEBSITE_ID=${VITE_CRISP_WEBSITE_ID:-}
-        - VITE_SENTRY_URL=${VITE_SENTRY_URL:-}
-        - VITE_SENTRY_DSN=${VITE_SENTRY_DSN:-}
-        - MATOMO_SITE_ID=${MATOMO_SITE_ID:-}
+        - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
     depends_on:
       - postgres
       - mailpit
