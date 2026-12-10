@@ -26,8 +26,8 @@ class PublicController extends AbstractController
     ) {
     }
 
-    #[Route('/dysfonctionnement/{extra}', name: 'public_dysfonctionnement_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("SCELLE")')]
-    #[Route('/delai-deraisonnable/{extra}', name: 'public_delai_resaisonnable_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("SCELLE")')]
+    #[Route('/dysfonctionnement/{extra}', name: 'public_dysfonctionnement_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("DELAI")')]
+    #[Route('/delai-deraisonnable/{extra}', name: 'public_delai_resaisonnable_react', requirements: ['extra' => '.*'], condition: 'est_prejudice_actif("DELAI")')]
     public function react(string $extra = ''): Response
     {
         $usager = $this->getUser();
@@ -52,7 +52,7 @@ class PublicController extends AbstractController
         ]);
     }
 
-    #[Route('/dysfonctionnement/avocats/inscription', name: 'public_dysfonctionnement_avocats_inscription', methods: ['POST'], condition: 'est_prejudice_actif("SCELLE")')]
+    #[Route('/dysfonctionnement/avocats/inscription', name: 'public_dysfonctionnement_avocats_inscription', methods: ['POST'], condition: 'est_prejudice_actif("DELAI")')]
     public function inscriptionAvocat(Request $request): Response
     {
         return $this->render('public/public.html.twig', [
@@ -68,7 +68,7 @@ class PublicController extends AbstractController
         ]);
     }
 
-    #[Route('/dysfonctionnement/avocats/connexion', name: 'public_dysfonctionnement_avocats_connexion', methods: ['POST'], condition: 'est_prejudice_actif("SCELLE")')]
+    #[Route('/dysfonctionnement/avocats/connexion', name: 'public_dysfonctionnement_avocats_connexion', methods: ['POST'], condition: 'est_prejudice_actif("DELAI")')]
     public function connexionAvocat(Request $request): Response
     {
         $usager = $this->em->getRepository(Usager::class)->findAvocat($request->request->get('username'));

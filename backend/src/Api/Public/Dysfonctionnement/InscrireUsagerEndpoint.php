@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
     '/api/public/dysfonctionnement/inscription',
     name: 'api_public_dysfonctionnement_inscription',
     methods: ['POST'],
-    condition: 'est_prejudice_actif("SCELLE")',
+    condition: 'est_prejudice_actif("DELAI")',
     format: 'json',
 )]
 class InscrireUsagerEndpoint

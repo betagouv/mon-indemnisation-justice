@@ -48,7 +48,6 @@ class RegistreFonctionnalites
                 // Dédoublonnage en indexant par valeur (les enums ne sont pas comparables via array_unique)
                 |> (fn (array $types) => array_column($types, null, 'value'))
                 |> array_values(...);
-
     }
 
     public function estActive(string $fonctionnalite): bool
