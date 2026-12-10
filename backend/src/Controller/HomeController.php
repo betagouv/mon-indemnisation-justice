@@ -2,6 +2,7 @@
 
 namespace MonIndemnisationJustice\Controller;
 
+use MonIndemnisationJustice\Controller\Trait\DysfonctionnementDisponibleTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;

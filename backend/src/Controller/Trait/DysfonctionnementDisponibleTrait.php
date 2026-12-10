@@ -1,6 +1,6 @@
 <?php
 
-namespace MonIndemnisationJustice\Controller;
+namespace MonIndemnisationJustice\Controller\Trait;
 
 /**
  * Détermine si les routes `/dysfonctionnement/...` sont exposées dans l'environnement courant. Les routes
