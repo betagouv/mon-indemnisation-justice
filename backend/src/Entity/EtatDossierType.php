@@ -42,7 +42,6 @@ enum EtatDossierType: string
     // Le requérant a accepté la proposition d'indemnisation, le rédacteur doit vérifier la déclaration d'acceptation
     case DOSSIER_OK_A_VERIFIER = 'OK_A_VERIFIER';
 
-
     // La déclaration d'acceptation est validée par le rédacteur, l'agent validateur doit générer l'arrêté de paiement
     case DOSSIER_OK_VERIFIE = 'OK_VERIFIE';
 
