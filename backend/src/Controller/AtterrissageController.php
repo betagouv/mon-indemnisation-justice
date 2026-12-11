@@ -10,13 +10,9 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/atterrissage')]
 class AtterrissageController extends AbstractController
 {
-    public const SESSION_KEY = 'qrCodeBrisDePorte';
-
     #[Route('/bris-de-porte', name: 'atterrissage_bris_de_porte', methods: ['GET'])]
     public function brisDePorte(Request $request): Response
     {
-        $request->getSession()->set(self::SESSION_KEY, true);
-
         return $this->redirectToRoute('bris_porte_accueil');
     }
 }
