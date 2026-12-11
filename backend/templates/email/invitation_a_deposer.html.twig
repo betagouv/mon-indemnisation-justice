@@ -2,7 +2,7 @@
 
 {% import "email/_macros.twig" as email %}
 
-{% set invitation_url = url('bris_porte_demarrer_depuis_invitation', {'reference': declaration.reference }) %}
+{% set invitation_url = url('bris_porte_demarrer_depuis_declaration_fdo', {'reference': declaration.reference }) %}
 
 {% block entete %}
     <b>Vous pouvez faire une demande d'indemnisation</b>

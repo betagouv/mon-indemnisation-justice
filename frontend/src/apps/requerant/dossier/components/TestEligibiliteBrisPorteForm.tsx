@@ -6,7 +6,7 @@ import { useWindowInnerSize } from "@codegouvfr/react-dsfr/tools/useWindowInnerS
 import Tooltip from "@codegouvfr/react-dsfr/Tooltip";
 import { useBreakpointsValuesPx } from "@codegouvfr/react-dsfr/useBreakpointsValuesPx";
 import { useForm, useSelector } from "@tanstack/react-form";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 type RapportAuLogementType =
   "proprietaire" | "locataire" | "bailleur" | "bailleur_social";
@@ -117,18 +117,69 @@ const LibellesRapportAuLogement: Record<RapportAuLogementType, string> = {
   bailleur_social: "Bailleur social",
 };
 
+const reponsesVides: ReponsesTestEligibilite = {
+  rapportAuLogement: null,
+  estVise: null,
+  estHebergeant: null,
+  aContacteAssurance: null,
+  aContacteBailleur: null,
+};
+
+// --- Persistance en sessionStorage ---
+
+/**
+ * Clé propre à ce formulaire : le `sessionStorage` est partagé avec d'autres composants, qui
+ * utilisent chacun leur propre clé.
+ */
+const cleSessionStorage = "test_eligibilite_bris_porte";
+
+const estReponseValide = (question: Question, valeur: unknown): boolean =>
+  question === "rapportAuLogement"
+    ? typeof valeur === "string" && Object.hasOwn(LibellesRapportAuLogement, valeur)
+    : typeof valeur === "boolean";
+
+/**
+ * Charger les réponses aux questions en veillant à ce qu'une question ne puisse avoir une réponse que si elle est active,
+ * i.e. si la question qui la précède a été répondue.
+ */
+const chargerReponses = (): ReponsesTestEligibilite => {
+  let brut: Record<string, unknown>;
+  try {
+    brut = JSON.parse(sessionStorage.getItem(cleSessionStorage) ?? "{}") ?? {};
+  } catch {
+    return reponsesVides;
+  }
+
+  // N'affecter les réponses que si elles peuvent avoir été répondues
+  return questions.reduce<ReponsesTestEligibilite>(
+    (reponses, question) =>
+      estQuestionVisible(question, reponses) &&
+      estReponseValide(question, brut[question])
+        ? { ...reponses, [question]: brut[question] }
+        : reponses,
+    reponsesVides,
+  );
+};
+
+const sauvegarderReponses = (reponses: ReponsesTestEligibilite): void => {
+  try {
+    sessionStorage.setItem(cleSessionStorage, JSON.stringify(reponses));
+  } catch {
+    // `sessionStorage` indisponible ou plein : le formulaire reste utilisable sans persistance
+  }
+};
+
 export const TestEligibiliteBrisPorteForm = () => {
+  const [reponsesSauvegardees] = useState(chargerReponses);
+
   const formulaire = useForm({
-    defaultValues: {
-      rapportAuLogement: null,
-      estVise: null,
-      estHebergeant: null,
-      aContacteAssurance: null,
-      aContacteBailleur: null,
-    } as ReponsesTestEligibilite,
+    defaultValues: reponsesSauvegardees,
   });
 
   const reponses = useSelector(formulaire.store, (state) => state.values);
+
+  // Sauvegarde à chaque changement, réinitialisations comprises
+  useEffect(() => sauvegarderReponses(reponses), [reponses]);
   const decision = calculerDecision(reponses);
   const derniereEtape = calculerDerniereEtape(reponses);
 
@@ -160,7 +211,8 @@ export const TestEligibiliteBrisPorteForm = () => {
   };
 
   const recommencer = () => {
-    formulaire.reset();
+    // Les valeurs par défaut étant celles restaurées, on réinitialise explicitement à vide
+    formulaire.reset(reponsesVides);
     defilementEnAttente.current = true;
   };
 

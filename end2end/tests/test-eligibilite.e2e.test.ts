@@ -61,53 +61,8 @@ test("test éligibilité", async ({page}) => {
         .getByLabel("Oui")
         .check();
 
-    await page.getByText("Créer votre compte").click();
-
-    await expect(page).toHaveURL("/bris-de-porte/creation-de-compte");
-
+    // Le test d'éligibilité est purement informatif : il n'aboutit plus à la création d'un compte
     await expect(
-        page.getByText("S'inscrire avec une adresse email"),
-    ).toBeVisible();
-
-    await page.getByText("S'inscrire avec une adresse email").click();
-
-    // Remplissage du formulaire
-    // TODO générer des données avec https://www.npmjs.com/package/@faker-js/faker
-    const courriel = `rick.errant+${Date.now()}@courriel.fr`
-
-
-    await page.getByLabel("Civilité").selectOption("Monsieur");
-    await page.getByLabel("Prénom").fill("Rick");
-    await page.getByLabel("Nom de naissance").fill("Errant");
-    await page.getByLabel("Nom d'usage").fill("Errant");
-    await page.getByLabel("Adresse courriel").fill(courriel);
-    await page.waitForResponse("/bris-de-porte/tester-adresse-courriel");
-    await page.getByLabel("Numéro de téléphone").fill("0612345678");
-    await page.getByLabel("Mot de passe").first().fill("P4ssword");
-    await page.getByLabel("Confirmation du mot de passe").fill("P4ssword");
-    await page
-        .getByLabel(
-            "Je certifie avoir lu et accepté les Conditions générales d'utilisation",
-        )
-        .check();
-
-    await expect(
-        page.getByText("Valider mon inscription et poursuivre ma demande"),
-    ).toBeEnabled();
-
-    await page
-        .getByText("Valider mon inscription et poursuivre ma demande")
-        .click();
-
-    await expect(page.getByText("Inscription en cours")).toBeEnabled({
-        enabled: false,
-    });
-
-    await page.waitForURL("/bris-de-porte/finaliser-la-creation", {
-        timeout: 30000,
-    });
-
-    await expect(
-        page.locator("h2", {hasText: "Finaliser la création de votre compte"}),
+        page.getByText("Vous êtes éligible à l’indemnisation"),
     ).toBeVisible();
 });
