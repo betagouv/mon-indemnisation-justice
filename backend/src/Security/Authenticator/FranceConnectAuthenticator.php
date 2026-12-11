@@ -181,7 +181,7 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
         if (null !== $referenceInvitation) {
             $request->getSession()->remove(BrisPorteController::CLEF_SESSION_INVITATION_FRANCE_CONNECT);
 
-            return new RedirectResponse($this->urlGenerator->generate('bris_porte_demarrer_depuis_invitation', ['reference' => $referenceInvitation]));
+            return new RedirectResponse($this->urlGenerator->generate('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $referenceInvitation]));
         }
 
         return new RedirectResponse($this->urlGenerator->generate($this->loginPageRoute));
