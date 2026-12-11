@@ -7,13 +7,11 @@ namespace MonIndemnisationJustice\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Dto\Inscription;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
-use MonIndemnisationJustice\Entity\Dossier;
 use MonIndemnisationJustice\Entity\Metadonnees\NavigationRequerant;
 use MonIndemnisationJustice\Entity\Personne;
 use MonIndemnisationJustice\Entity\RapportAuLogement;
 use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
-use MonIndemnisationJustice\Forms\TestEligibiliteBrisPorteType;
 use MonIndemnisationJustice\Security\Oidc\OidcClient;
 use MonIndemnisationJustice\Service\ConstructeurUsagerDepuisDeclaration;
 use MonIndemnisationJustice\Service\Mailer;
@@ -59,69 +57,17 @@ class BrisPorteController extends AbstractController
     ) {
     }
 
-    #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET', 'POST'])]
+    #[Route('', name: 'bris_porte_accueil')]
+    public function accueil(): Response
+    {
+        return $this->render('bris-de-porte.html.twig');
+    }
+
+    #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]
     public function testerMonEligibilite(Request $request): Response
     {
-        $usager = $this->getUser();
-        if ($usager instanceof Usager) {
-            /** @var Usager $usager */
-            if (null !== $usager->getDernierDossier() && !$usager->getDernierDossier()->estDepose()) {
-                return $this->redirectToRoute('requerant_react', ['extra' => "dossier/bris-de-porte/{$usager->getDernierDossier()->getId()}/"]);
-            }
-
-            // Sinon, on poursuit le test d'éligibilité en vue de créer un nouveau dossier.
-        }
-
-        $preinscription = $this->getPreinscription($request);
-        $testEligibilite = $preinscription->testEligibilite ?? new TestEligibiliteBrisPorte();
-
-        if ($request->getSession()->has(AtterrissageController::SESSION_KEY)) {
-            $testEligibilite->estIssuAttestation = true;
-
-            $request->getSession()->remove(AtterrissageController::SESSION_KEY);
-        }
-
-        $form = $this->createForm(TestEligibiliteBrisPorteType::class, $testEligibilite);
-
-        if (Request::METHOD_POST === $request->getMethod()) {
-            $form->handleRequest($request);
-            if ($form->isSubmitted() && $form->isValid()) {
-                /** @var TestEligibiliteBrisPorte $testEligibilite */
-                $testEligibilite = $form->getData();
-
-                $testEligibilite->estEligibleExperimentation = true;
-                $testEligibilite->dateSoumission = new \DateTimeImmutable();
-
-                $this->entityManager->persist($testEligibilite);
-                $this->entityManager->flush();
-
-                if ($usager instanceof Usager) {
-                    $testEligibilite->usager = $usager;
-                    $dossier = Dossier::brisDePorteDepuisTestEligibilite($testEligibilite);
-
-
-                    $this->entityManager->persist($dossier);
-                    $this->entityManager->flush();
-
-                    return $this->redirectToRoute('requerant_react', ['extra' => "dossier/bris-de-porte/{$dossier->getId()}/"]);
-                }
-
-                if (null !== $testEligibilite->usager) {
-                    return $this->redirectToRoute('bris_porte_finaliser_la_creation');
-                }
-
-                $preinscription->testEligibilite = $testEligibilite;
-                $this->setPreinscription($request, $preinscription);
-
-                return $this->redirectToRoute('bris_porte_creation_de_compte');
-            }
-        }
-
         return $this->render(
             'brisPorte/tester_mon_eligibilite.html.twig',
-            [
-                'form' => $form,
-            ]
         );
     }
 

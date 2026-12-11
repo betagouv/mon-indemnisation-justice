@@ -5,9 +5,9 @@
                 <p class="fr-badge fr-badge--sm">{{ badge }}</p>
             {% endif %}
             <h3 class="fr-card__title{{ titleClass is defined and titleClass ? ' '~titleClass : '' }}">{{ title }}</h3>
-            {% if desc is defined and desc %}
+            {% if description is defined and description %}
             <p class="fr-card__desc">
-                {{ desc|raw }}
+                {{ description|raw }}
             </p>
             {% endif %}
         </div>

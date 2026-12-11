@@ -44,29 +44,23 @@
             {% set tiles = [
                 {
                     id: 'bris-de-porte',
-                    direction: 'horizontal',
                     title: 'Un bris de porte',
                     url: path('bris_porte_accueil', {profil: profil}),
-                    activate: true,
-                    desc: "Porte ou local forcé par erreur lors d'une opération de police ou de gendarmerie.",
+                    description: "Porte ou local forcé par erreur lors d'une opération de police ou de gendarmerie.",
                 },
                 {
                     id: 'deni-de-justice',
-                    direction: 'horizontal',
                     title: 'Un délai déraisonnable de procédure judiciaire',
                     url: dysfonctionnementDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
-                    activate: dysfonctionnementDisponible,
                     badge: dysfonctionnementDisponible ? null : 'Bientôt disponible',
-                    desc: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
+                    description: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
                 },
                 {
                     id: 'scelles',
-                    direction: 'horizontal',
                     title: 'Un bien immobilier sous scellés',
                     url: scelleDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
-                    activate: scelleDisponible,
                     badge: scelleDisponible ? null : 'Bientôt disponible',
-                    desc: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
+                    description: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
                 }
             ] %}
             <div class="fr-grid-row fr-grid-row--gutters">
