@@ -7,7 +7,6 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Mapping as ORM;
-use MonIndemnisationJustice\Entity\Metadonnees\NavigationRequerant;
 use MonIndemnisationJustice\Repository\UsagerRepository;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -73,9 +72,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToOne(targetEntity: Avocat::class)]
     #[ORM\JoinColumn(name: 'avocat_id', referencedColumnName: 'numero_cnbf', nullable: true)]
     protected ?Avocat $avocat = null;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    protected ?array $navigation = null;
 
     public function __construct()
     {
@@ -335,15 +331,20 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->dossiers->filter(fn (Dossier $dossier) => !$dossier->estDepose())->count();
     }
 
-    public function getNavigation(): ?NavigationRequerant
+    public static function creerDepuisDeclaration(DeclarationFDOBrisPorte $declaration): self
     {
-        return null !== $this->navigation ? NavigationRequerant::depuisArray($this->navigation ?? []) : null;
-    }
+        $coordonneesRequerant = $declaration->getCoordonneesRequerant();
 
-    public function setNavigation(array|NavigationRequerant|null $navigation): Usager
-    {
-        $this->navigation = $navigation instanceof NavigationRequerant ? $navigation->versArray() : $navigation;
-
-        return $this;
+        return new self()
+            ->setEmail($coordonneesRequerant->getCourriel())
+            ->setPersonne(
+                new Personne()
+                    ->setCivilite($coordonneesRequerant->getCivilite())
+                    ->setPrenom($coordonneesRequerant->getPrenom())
+                    ->setCourriel($coordonneesRequerant->getCourriel())
+                    ->setTelephone($coordonneesRequerant->getTelephone())
+                    ->setNom($coordonneesRequerant->getNom())
+                    ->setNomNaissance($coordonneesRequerant->getNom())
+            );
     }
 }
