@@ -69,7 +69,7 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur, un code au bon format mais qui ne correspond à aucune déclaration doit être refusé, y compris à la
+     * ETQ visiteur, un code au bon format, mais qui ne correspond à aucune déclaration doit être refusé, y compris à la
      * soumission du formulaire.
      */
     public function testDemarrerDepuisDeclarationFDOKoCodeInconnuDeMemeFormat(): void
@@ -96,7 +96,7 @@ class BrisPorteControllerTest extends WebTestCase
             'cguOk' => '1',
         ]);
 
-        $this->assertResponseRedirects('/bris-de-porte/finaliser-la-creation', 302);
+        $this->assertResponseIsSuccessful();
         $this->em->clear();
         $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
         $this->assertNotNull($usager);

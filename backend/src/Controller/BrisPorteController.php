@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace MonIndemnisationJustice\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Dto\ActivationCompteBrisPorte;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
 use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Forms\ActivationCompteBrisPorteType;
+use MonIndemnisationJustice\Repository\DeclarationFDOBrisPorteRepository;
 use MonIndemnisationJustice\Security\Authenticator\FranceConnectAuthenticator;
 use MonIndemnisationJustice\Security\Oidc\OidcClient;
 use MonIndemnisationJustice\Service\DossierManager;
@@ -35,15 +35,6 @@ class PreInscription
 #[Route('/bris-de-porte')]
 class BrisPorteController extends AbstractController
 {
-    public const CLEF_SESSION_PREINSCRIPTION = 'preinscription';
-
-    public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        #[Autowire(service: 'oidc_client_france_connect')]
-        protected readonly OidcClient $oidcClientFranceConnect,
-    ) {
-    }
-
     #[Route('', name: 'bris_porte_accueil')]
     public function accueil(): Response
     {
@@ -75,17 +66,20 @@ class BrisPorteController extends AbstractController
     public function demarrerDepuisDeclarationFDO(
         Request $request,
         string $reference,
+        DeclarationFDOBrisPorteRepository $declarationFDOBrisPorteRepository,
         UsagerManager $usagerManager,
         DossierManager $dossierManager,
         CsrfTokenManagerInterface $csrfTokenManager,
         ValidatorInterface $validator,
+        #[Autowire(service: 'oidc_client_france_connect')]
+        OidcClient $oidcClientFranceConnect,
     ): Response {
         if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
             // TODO compter la tentative pour le rate limiter
             return $this->redirectToRoute('bris_porte_accueil');
         }
 
-        $declaration = $this->entityManager->getRepository(DeclarationFDOBrisPorte::class)->findARattacher($reference);
+        $declaration = $declarationFDOBrisPorteRepository->findARattacher($reference);
         $courriel = $declaration?->getCoordonneesRequerant()?->getCourriel();
 
         if (null === $declaration || null === $courriel) {
@@ -142,7 +136,7 @@ class BrisPorteController extends AbstractController
             'brisPorte/demarrer_depuis_declaration_fdo.html.twig',
             [
                 'identifiant' => $courriel,
-                'url_france_connect' => $this->oidcClientFranceConnect->buildAuthorizeUrl($request, 'securite_usager_inscription'),
+                'url_france_connect' => $oidcClientFranceConnect->buildAuthorizeUrl($request, 'securite_usager_inscription'),
                 'erreur_france_connect' => $request->getSession()->getFlashBag()->get('erreur_identification')[0] ?? null,
                 'react' => [
                     'token' => $csrfTokenManager->getToken(ActivationCompteBrisPorteType::class)->getValue(),
