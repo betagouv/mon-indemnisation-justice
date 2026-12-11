@@ -21,6 +21,6 @@ class AtterrissageControllerTest extends WebTestCase
     {
         $this->client->request('GET', '/atterrissage/bris-de-porte');
 
-        $this->assertTrue($this->client->getResponse()->isRedirect('/bris-de-porte/'));
+        $this->assertTrue($this->client->getResponse()->isRedirect('/bris-de-porte'));
     }
 }
