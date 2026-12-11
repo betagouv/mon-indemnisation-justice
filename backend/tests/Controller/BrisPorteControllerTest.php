@@ -4,16 +4,19 @@ namespace MonIndemnisationJustice\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Controller\BrisPorteController;
+use MonIndemnisationJustice\DataFixtures\FDOFixture;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
+ * Les déclarations utilisées sont celles, à la référence connue d'avance, que `FDOFixture` charge en environnement de
+ * test.
+ *
  * @internal
  */
 #[CoversClass(BrisPorteController::class)]
@@ -29,78 +32,105 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur invité, le lien affiche directement le formulaire d'activation de compte, sans redirection. Seul le
-     * courriel (l'identifiant, en lecture seule) est affiché ; les autres informations de la déclaration ne le sont
-     * pas.
+     * ETQ visiteur invité, le lien d'invitation me redirige vers la création de mon compte.
      */
-    public function testDemarrerDepuisDeclarationFDOOk(): void
+    public function testDemarrerDepuisDeclarationFDORedirigeVersInscription(): void
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $coordonneesRequerant = $declaration->getCoordonneesRequerant();
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
 
-        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}");
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
+
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/inscription", 302);
+    }
+
+    /**
+     * ETQ visiteur, une référence invalide, à l'ancien format (code de 6 caractères) ou au bon format mais inconnue doit
+     * me ramener à l'accueil des bris de porte, quelle que soit la page de l'invitation demandée.
+     */
+    #[DataProvider('donneesReferencesInvalides')]
+    public function testDemarrerDepuisDeclarationFDOKoReferenceInvalide(string $reference, string $page): void
+    {
+        $this->client->followRedirects();
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}{$page}");
+
+        $this->assertSame('/bris-de-porte', parse_url($this->client->getRequest()->getUri(), PHP_URL_PATH));
+    }
+
+    public static function donneesReferencesInvalides(): \Generator
+    {
+        foreach (['inconnue' => 'NONNON', 'ancien_format' => 'G286QC', 'inconnue_meme_format' => str_repeat('a', 32)] as $cas => $reference) {
+            foreach (['', '/inscription', '/connexion', '/finalisation'] as $page) {
+                yield "{$cas}{$page}" => [$reference, $page];
+            }
+        }
+    }
+
+    /**
+     * ETQ visiteur invité, la page d'inscription affiche le formulaire d'activation : seul le courriel (l'identifiant,
+     * en lecture seule) est affiché ; les autres informations de la déclaration ne le sont pas.
+     */
+    public function testInscriptionDepuisDeclarationFDOOk(): void
+    {
+        $declaration = $this->getDeclaration(FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL);
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}/inscription");
 
         $this->assertResponseIsSuccessful();
         $reactArgs = $this->getReactArgs();
+        $this->assertSame('inscription', $reactArgs['formulaire']);
         $this->assertNotEmpty($reactArgs['token']);
-        $this->assertSame($coordonneesRequerant->getCourriel(), $reactArgs['identifiant']);
+        $this->assertSame($declaration->getCoordonneesRequerant()->getCourriel(), $reactArgs['identifiant']);
         $this->assertEmpty($reactArgs['erreurs']);
-        $this->assertArrayNotHasKey('inscription', $reactArgs);
+        $this->assertSame("/bris-de-porte/invitation/{$declaration->getReference()}/connexion", $reactArgs['routes']['connexion']);
         $this->assertArrayNotHasKey('nom', $reactArgs);
         $this->assertArrayNotHasKey('prenom', $reactArgs);
         $this->assertArrayNotHasKey('telephone', $reactArgs);
     }
 
-    public function testDemarrerDepuisDeclarationFDOKoReferenceInconnue(): void
-    {
-        $this->client->request('GET', '/bris-de-porte/invitation/NONNON');
-
-        $this->assertResponseRedirects('', 302);
-    }
-
     /**
-     * ETQ visiteur, un lien d'invitation à l'ancien format (code de 6 caractères) ne doit plus être accepté.
+     * ETQ visiteur invité, activer mon compte crée le compte avec les informations de la déclaration et le mot de passe
+     * choisi, ainsi que le dossier, puis me redirige vers la page de finalisation, qui reste accessible tant que mon
+     * compte n'est pas activé.
      */
-    public function testDemarrerDepuisDeclarationFDOKoAncienFormatDeCode(): void
+    public function testInscriptionDepuisDeclarationFDOActivationOk(): void
     {
-        $this->client->request('GET', '/bris-de-porte/invitation/G286QC');
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
 
-        $this->assertResponseRedirects('/bris-de-porte', 302);
-    }
-
-    /**
-     * ETQ visiteur, un code au bon format, mais qui ne correspond à aucune déclaration doit être refusé, y compris à la
-     * soumission du formulaire.
-     */
-    public function testDemarrerDepuisDeclarationFDOKoCodeInconnuDeMemeFormat(): void
-    {
-        foreach ([Request::METHOD_GET, Request::METHOD_POST] as $method) {
-            $this->client->request($method, '/bris-de-porte/invitation/'.str_repeat('a', 32));
-
-            $this->assertResponseRedirects('/bris-de-porte', 302);
-        }
-    }
-
-    /**
-     * ETQ visiteur invité, activer mon compte crée le compte avec les informations de la déclaration (jamais celles du
-     * formulaire, puisqu'il n'y en a pas), avec le mot de passe choisi, puis me redirige vers la page de finalisation.
-     */
-    public function testDemarrerDepuisDeclarationFDOActivationOk(): void
-    {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
-
-        $this->soumettreActivation($declaration, [
+        $this->soumettreActivation($reference, [
             'motDePasse' => 'P4$sword',
             'confirmation' => 'P4$sword',
             'cguOk' => '1',
         ]);
 
-        $this->assertResponseIsSuccessful();
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/finalisation", 302);
+
         $this->em->clear();
         $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
         $this->assertNotNull($usager);
+        $this->assertFalse($usager->estVerifieCourriel());
         $this->assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($usager, 'P4$sword'));
+        $this->assertSame($usager->getId(), $this->getDeclaration($reference)->getDossier()?->getUsager()->getId());
+
+        // La page de finalisation survit au rafraîchissement...
+        foreach ([1, 2] as $_) {
+            $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+            $this->assertResponseIsSuccessful();
+            $this->assertSelectorTextContains('b', $courriel);
+        }
+
+        // ... et le lien d'invitation y ramène désormais
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/finalisation", 302);
+
+        // Une fois le compte activé, elle n'est plus accessible
+        $this->em->clear();
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
+        $usager->setVerifieCourriel();
+        $this->em->flush();
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}", 302);
     }
 
     /**
@@ -108,12 +138,12 @@ class BrisPorteControllerTest extends WebTestCase
      * créer de compte.
      */
     #[DataProvider('donneesActivationKo')]
-    public function testDemarrerDepuisDeclarationFDOActivationKo(array $donnees, string $champEnErreur, bool $jetonValide = true): void
+    public function testInscriptionDepuisDeclarationFDOActivationKo(array $donnees, string $champEnErreur, bool $jetonValide = true): void
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
 
-        $this->soumettreActivation($declaration, $donnees, $jetonValide);
+        $this->soumettreActivation($reference, $donnees, $jetonValide);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertArrayHasKey($champEnErreur, $this->getReactArgs()['erreurs']);
@@ -132,33 +162,88 @@ class BrisPorteControllerTest extends WebTestCase
         ];
     }
 
-    protected function getDeclarationNonAttribueeAvecCourriel(): DeclarationFDOBrisPorte
+    /**
+     * ETQ visiteur invité ayant déjà un compte, la page de connexion me propose de me connecter avec le courriel de la
+     * déclaration, via l'authentificateur du pare-feu requérant.
+     */
+    public function testConnexionDepuisDeclarationFDOOk(): void
     {
-        // Une déclaration de fixture avec des coordonnées requérant (donc un courriel), pas encore attribuée à un dossier
-        $declaration = $this->em->getRepository(DeclarationFDOBrisPorte::class)
-            ->createQueryBuilder('d')
-            ->andWhere('d.coordonneesRequerant IS NOT NULL')
-            ->andWhere('d.brisPorte IS NULL')
-            ->andWhere('d.dateSoumission IS NOT NULL')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
+        $declaration = $this->getDeclaration(FDOFixture::REFERENCE_INVITATION_CONNEXION);
+        $reference = $declaration->getReference();
 
-        $this->assertNotNull($declaration?->getCoordonneesRequerant()?->getCourriel(), 'La déclaration de fixture doit avoir un courriel requérant');
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/connexion");
+
+        $this->assertResponseIsSuccessful();
+        $reactArgs = $this->getReactArgs();
+        $this->assertSame('connexion', $reactArgs['formulaire']);
+        $this->assertNotEmpty($reactArgs['token']);
+        $this->assertSame($declaration->getCoordonneesRequerant()->getCourriel(), $reactArgs['identifiant']);
+        $this->assertSame('/connexion-requerant', $reactArgs['routes']['connexion']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}", $reactArgs['routes']['succes']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}/connexion", $reactArgs['routes']['echec']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}/inscription", $reactArgs['routes']['inscription']);
+    }
+
+    /**
+     * ETQ visiteur invité ayant déjà un compte, me connecter rattache la déclaration à un nouveau dossier et m'amène
+     * dans mon espace ; un mauvais mot de passe me ramène sur la page de connexion de l'invitation, avec une erreur.
+     */
+    public function testConnexionDepuisDeclarationFDOConnexion(): void
+    {
+        $reference = FDOFixture::REFERENCE_INVITATION_CONNEXION;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
+
+        $this->soumettreConnexion($reference, 'motDePasseInv4lide');
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/connexion", 302);
+        $this->client->followRedirect();
+        $this->assertSame('Identifiants invalides', $this->getReactArgs()['erreurs']['formulaire'] ?? null);
+        $this->assertFalse($this->getDeclaration($reference)->estAttribuee());
+
+        $this->soumettreConnexion($reference, 'P4ssword');
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}", 302);
+        $this->client->followRedirect();
+        $this->assertResponseRedirects('/requerant', 302);
+
+        $this->em->clear();
+        $this->assertSame($courriel, $this->getDeclaration($reference)->getDossier()?->getUsager()->getCourriel());
+    }
+
+    protected function getDeclaration(string $reference): DeclarationFDOBrisPorte
+    {
+        $declaration = $this->em->getRepository(DeclarationFDOBrisPorte::class)->findOneBy(['reference' => $reference]);
+
+        $this->assertNotNull($declaration?->getCoordonneesRequerant()?->getCourriel(), "La déclaration {$reference} doit être chargée par FDOFixture");
 
         return $declaration;
     }
 
     /**
-     * Affiche le formulaire d'activation (pour obtenir le jeton CSRF), puis le soumet avec les données fournies.
+     * Affiche le formulaire d'inscription (pour obtenir le jeton CSRF), puis le soumet avec les données fournies.
      */
-    protected function soumettreActivation(DeclarationFDOBrisPorte $declaration, array $donnees, bool $jetonValide = true): void
+    protected function soumettreActivation(string $reference, array $donnees, bool $jetonValide = true): void
     {
-        $url = "/bris-de-porte/invitation/{$declaration->getReference()}";
+        $url = "/bris-de-porte/invitation/{$reference}/inscription";
         $this->client->request('GET', $url);
         $token = $jetonValide ? $this->getReactArgs()['token'] : 'jeton-invalide';
 
         $this->client->request('POST', $url, ['_token' => $token, ...$donnees]);
+    }
+
+    /**
+     * Affiche le formulaire de connexion, puis soumet à l'authentificateur les données qu'il porte.
+     */
+    protected function soumettreConnexion(string $reference, string $motDePasse): void
+    {
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/connexion");
+        $reactArgs = $this->getReactArgs();
+
+        $this->client->request('POST', $reactArgs['routes']['connexion'], [
+            '_csrf_token' => $reactArgs['token'],
+            '_username' => $reactArgs['identifiant'],
+            '_password' => $motDePasse,
+            '_target_path' => $reactArgs['routes']['succes'],
+            '_failure_path' => $reactArgs['routes']['echec'],
+        ]);
     }
 
     protected function getReactArgs(): array

@@ -36,6 +36,9 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
     /** Activation via FranceConnect, avec une identité dont le courriel ne correspond pas */
     public const REFERENCE_INVITATION_FRANCE_CONNECT_MAUVAIS_COURRIEL = 'e2e00000000000000000000000000003';
 
+    /** Connexion avec un compte existant (`requerant-istres`, mot de passe des fixtures) */
+    public const REFERENCE_INVITATION_CONNEXION = 'e2e00000000000000000000000000004';
+
     public function __construct(
         protected readonly MailpitManager $mailpitManager,
         #[Autowire('%kernel.environment%')]
@@ -50,6 +53,7 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
             DocumentFixture::class,
             AdministrationFixture::class,
             GeoFixture::class,
+            UsagerFixture::class,
         ];
     }
 
@@ -234,6 +238,7 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
             self::REFERENCE_INVITATION_ACTIVATION_COURRIEL => ['Isabelle', 'NVITÉE', Civilite::MME, 'isabelle.nvitee@courriel.fr'],
             self::REFERENCE_INVITATION_ACTIVATION_FRANCE_CONNECT => ['Ivan', 'VITE', Civilite::M, 'ivan.vite@courriel.fr'],
             self::REFERENCE_INVITATION_FRANCE_CONNECT_MAUVAIS_COURRIEL => ['Paul', 'HYTE', Civilite::M, 'paul.hyte@courriel.fr'],
+            self::REFERENCE_INVITATION_CONNEXION => ['Isidore', 'TRES', Civilite::M, $this->getReference('requerant-istres', Usager::class)->getEmail()],
         ];
 
         foreach ($invitations as $reference => [$prenom, $nom, $civilite, $courriel]) {

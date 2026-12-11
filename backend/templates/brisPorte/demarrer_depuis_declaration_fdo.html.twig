@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Bris de porte : activation de mon compte{% endblock %}
+{% block title %}Bris de porte : {{ formulaire == 'connexion' ? 'connexion à mon compte' : 'activation de mon compte' }}{% endblock %}
 
 {% block main %}
     <div class="fr-container fr-my-3w">
@@ -18,15 +18,25 @@
         <div class="fr-grid-row fr-grid-row--center fr-mb-6w">
             <div class="fr-col-lg-6 fr-col-md-8 fr-col-12">
                 <section class="fr-p-4w" style="border: 1px solid var(--border-default-grey)">
-                    <h2 class="fr-h4">Activer mon compte</h2>
-                    <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
-                        <p>
-                            Vos informations ont déjà été transmises par les forces de l'ordre. Il ne vous reste
-                            qu'à choisir un mot de passe pour activer votre compte.
-                        </p>
-                    </div>
+                    {% if formulaire == 'connexion' %}
+                        <h2 class="fr-h4">Me connecter à mon compte</h2>
+                        <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
+                            <p>
+                                Connectez-vous au compte associé à l'adresse {{ identifiant }} : la déclaration des
+                                forces de l'ordre y sera rattachée.
+                            </p>
+                        </div>
+                    {% else %}
+                        <h2 class="fr-h4">Activer mon compte</h2>
+                        <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
+                            <p>
+                                Vos informations ont déjà été transmises par les forces de l'ordre. Il ne vous reste
+                                qu'à choisir un mot de passe pour activer votre compte.
+                            </p>
+                        </div>
+                    {% endif %}
 
-                    {# Formulaire d'activation (mot de passe) #}
+                    {# Formulaire d'inscription (mot de passe à définir) ou de connexion #}
                     <div id="react-app"></div>
 
                     <p class="fr-hr-or fr-my-3w">ou</p>
