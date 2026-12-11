@@ -1,0 +1,40 @@
+name: "Vérifier"
+
+on:
+  pull_request:
+    # `edited` : pour revérifier lorsque la branche cible de la _pull request_ est modifiée
+    types: [ opened, synchronize, reopened, edited ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Les migrations ajoutées par la _pull request_ doivent arriver après celles déjà versionnées pour garantir un ordre cohérent des fichiers
+  ordre-migrations:
+    name: Ordre des migrations
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Historique complet requis pour calculer le point de divergence avec la branche cible
+          fetch-depth: 0
+
+      - name: Vérifier l'ordre des migrations par rapport à ${{ github.base_ref }}
+        run: backend/bin/verifier-ordre-migrations "origin/${{ github.base_ref }}"
+
+  # Les SVG servis ne doivent inclure aucun script ni référence externe
+  svg:
+    name: SVG versionnés
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installer xmllint
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+
+      - name: Vérifier les SVG versionnés
+        run: git ls-files -z '*.svg' | xargs -0 --no-run-if-empty backend/bin/verifier-svg

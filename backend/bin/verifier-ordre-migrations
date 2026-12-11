@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Vérifie que les migrations Doctrine ajoutées sur la branche courante sont toutes postérieures à la dernière migration
+# présente sur la branche cible. Doctrine jouerait quand même une migration « antidatée » (elle est simplement absente de
+# la table des versions), mais l'historique deviendrait trompeur : elle s'intercalerait parmi des migrations déjà jouées.
+#
+# Usage : bin/verifier-ordre-migrations [branche-cible]   (par défaut : origin/main)
+#
+# Correctif : régénérer la migration fautive (bin/console doctrine:migrations:generate) ou la renommer avec un horodatage
+# récent (nom de fichier ET nom de classe) — uniquement si aucun environnement partagé ne l'a déjà jouée.
+# Code de sortie : 0 si l'ordre est respecté, 1 sinon, 2 en cas d'erreur d'utilisation.
+
+set -u
+
+CIBLE="${1:-origin/main}"
+DOSSIER="backend/migrations"
+
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
+
+if ! git rev-parse --verify --quiet "${CIBLE}^{commit}" >/dev/null; then
+    echo "Branche cible inconnue : ${CIBLE}" >&2
+    exit 2
+fi
+
+# Extrait l'horodatage (ex. 20261209100000) des noms de fichiers lus sur l'entrée standard
+versions() {
+    sed -nE 's#.*/Version([0-9]{14})\.php$#\1#p' | sort
+}
+
+# Dernière migration connue de la branche cible (à son sommet, pas au point de divergence : c'est ce qui compte au
+# moment de la fusion)
+DERNIERE=$(git ls-tree --name-only "${CIBLE}" "${DOSSIER}/" | versions | tail -n 1)
+
+# Migrations ajoutées depuis le point de divergence, hors celles que la cible possède déjà (arrivées par une autre branche)
+AJOUTEES=$(comm -23 \
+    <(git diff --name-only --diff-filter=A "${CIBLE}...HEAD" -- "${DOSSIER}/" | versions) \
+    <(git ls-tree --name-only "${CIBLE}" "${DOSSIER}/" | versions))
+
+ERREURS=0
+for version in ${AJOUTEES}; do
+    if [[ "${version}" < "${DERNIERE}" || "${version}" == "${DERNIERE}" ]]; then
+        echo "✗ Version${version} est antérieure à la dernière migration de ${CIBLE} (Version${DERNIERE})"
+        ERREURS=1
+    fi
+done
+
+if [[ ${ERREURS} -eq 0 ]]; then
+    echo "✓ $(echo "${AJOUTEES}" | grep -c .) migration(s) ajoutée(s), toutes postérieures à Version${DERNIERE} (${CIBLE})"
+fi
+
+exit ${ERREURS}
