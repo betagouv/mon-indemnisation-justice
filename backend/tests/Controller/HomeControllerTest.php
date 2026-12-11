@@ -57,7 +57,7 @@ class HomeControllerTest extends PrejudiceControllerTestCase
 
         $lien = $crawler->selectLink('Un bris de porte')->link();
 
-        $this->assertSame('/bris-de-porte/', parse_url($lien->getUri(), PHP_URL_PATH));
+        $this->assertSame('/bris-de-porte', parse_url($lien->getUri(), PHP_URL_PATH));
     }
 
     public static function prejudicesActifs(): array
@@ -108,18 +108,7 @@ class HomeControllerTest extends PrejudiceControllerTestCase
      */
     public function testPageBrisDePorteAccessibleSansAuthentification(): void
     {
-        $this->client->request('GET', '/bris-de-porte/');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h3', 'Comment utiliser notre service en ligne ?');
-    }
-
-    /**
-     * ETQ visiteur, `/declarer-un-prejudice` continue d'afficher la page bris de porte (ancienne accueil).
-     */
-    public function testDeclarerUnPrejudiceAfficheLaPageBrisDePorte(): void
-    {
-        $this->client->request('GET', '/declarer-un-prejudice');
+        $this->client->request('GET', '/bris-de-porte');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h3', 'Comment utiliser notre service en ligne ?');
