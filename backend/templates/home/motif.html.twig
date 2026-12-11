@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{% block title %} {{ parent() }} - Accueil{% endblock %}
+
+{% block main %}
+    <div class="fr-container fr-my-3w">
+        {% set filAriane = {
+            id: 'motif',
+            items: [
+                {label: 'Accueil', url: path('app_homepage')},
+                {label: 'Motif de la demande'}
+            ]
+        } %}
+        {% include 'composant/breadcrumb.html.twig' with filAriane only %}
+
+        <a class="fr-btn fr-btn--tertiary fr-icon-arrow-left-line fr-btn--icon-left fr-mb-3w" href="{{ path('app_homepage') }}">Retour à la liste des profils</a>
+
+        {% set titresParProfil = {
+            'particulier': "Indemnisation d'un particulier",
+            'entreprise': "Indemnisation d'une entreprise, organisme ou collectivité",
+            'avocat': "Indemnisation d'un avocat"
+        } %}
+        <h1>{{ titresParProfil[profil] }}</h1>
+
+        <hr>
+
+        {% set titresTuilesProfil = {
+            'particulier': 'Particulier (personne physique)',
+            'entreprise': 'Entreprise, organisme ou collectivité (personne morale)',
+            'avocat': 'Avocat'
+        } %}
+        <p>
+            Je fais ma démarche en tant que :
+            <span class="fr-text-title--blue-france"><strong>{{ titresTuilesProfil[profil] }}</strong></span>.
+        </p>
+    </div>
+
+    <div class="fr-background-alt--blue-cumulus fr-mb-6w">
+        <div class="fr-container fr-py-6w">
+            <h2 class="fr-h6">Quel est le motif de votre demande ?</h2>
+
+            <p>Choisissez le motif de votre demande pour voir la liste des pièces à préparer et accéder à votre espace personnel.</p>
+
+            {% set tiles = [
+                {
+                    id: 'bris-de-porte',
+                    direction: 'horizontal',
+                    title: 'Un bris de porte',
+                    url: path('bris_porte_accueil', {profil: profil}),
+                    activate: true,
+                    desc: "Porte ou local forcé par erreur lors d'une opération de police ou de gendarmerie.",
+                },
+                {
+                    id: 'deni-de-justice',
+                    direction: 'horizontal',
+                    title: 'Un délai déraisonnable de procédure judiciaire',
+                    url: dysfonctionnementDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
+                    activate: dysfonctionnementDisponible,
+                    badge: dysfonctionnementDisponible ? null : 'Bientôt disponible',
+                    desc: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
+                },
+                {
+                    id: 'scelles',
+                    direction: 'horizontal',
+                    title: 'Un bien immobilier sous scellés',
+                    url: scelleDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
+                    activate: scelleDisponible,
+                    badge: scelleDisponible ? null : 'Bientôt disponible',
+                    desc: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
+                }
+            ] %}
+            <div class="fr-grid-row fr-grid-row--gutters">
+                {% for tile in tiles %}
+                    <div class="fr-col-12 fr-col-md-4">
+                        {% include 'composant/tile.html.twig' with tile only %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock main %}

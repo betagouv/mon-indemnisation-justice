@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace MonIndemnisationJustice\Tests\Api\Public\Dysfonctionnement;
 
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
+use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
+use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Tests\Api\Agent\Fip6\AbstractEndpointTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\BrowserKit\Cookie;
@@ -20,8 +22,19 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
         'aUneActionContentieuse' => false,
         'typesDecision' => ['jugement_premiere_instance'],
         'piecesProcedure' => ['acte_introductif', 'ecritures'],
-        'preuvesDiligences' => true,
+        'preuvesDiligences' => PreuvesDiligenceType::AVEC_JUSTIFICATIFS,
     ];
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // L'accès à cet endpoint requiert désormais un usager connecté (cf. PublicController::react()
+        // qui bloque l'accès anonyme au test d'éligibilité) ; on se connecte par défaut pour ne pas
+        // dupliquer ce login dans chaque test, sauf celui qui vérifie explicitement le rejet anonyme.
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
+        $this->client->loginUser($usager, 'requerant');
+    }
 
     public function testCreerUnNouveauTestSansSession(): void
     {
@@ -61,9 +74,14 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
 
         $this->initializeSession([SauvegarderTestEligibiliteDysfonctionnementEndpoint::CLEF_SESSION => $testExistant->id]);
 
+        // initializeSession() crée une toute nouvelle session (distincte de celle que setUp() a pu
+        // amorcer via loginUser()) : sans ce second login, la requête qui suit n'est plus authentifiée.
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
+        $this->client->loginUser($usager, 'requerant');
+
         $this->put([
             ...self::PAYLOAD_ELIGIBLE,
-            'preuvesDiligences' => false,
+            'preuvesDiligences' => PreuvesDiligenceType::PAS_DE_DEMARCHE,
         ]);
 
         $this->assertTrue($this->client->getResponse()->isSuccessful());
@@ -74,7 +92,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
 
         $this->em->clear();
         $test = $this->em->getRepository(TestEligibiliteDysfonctionnement::class)->find($testExistant->id);
-        $this->assertFalse($test->preuvesDiligences);
+        $this->assertEquals(PreuvesDiligenceType::PAS_DE_DEMARCHE, $test->preuvesDiligences);
     }
 
     public function testRetourneNonEligibleSiCritereManquant(): void
@@ -97,7 +115,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
             'aUneActionContentieuse' => false,
             'typesDecision' => ['jugement_premiere_instance'],
             'piecesProcedure' => ['acte_introductif'],
-            'preuvesDiligences' => true,
+            'preuvesDiligences' => PreuvesDiligenceType::SANS_JUSTIFICATIF,
         ]);
 
         $this->assertEquals(Response::HTTP_UNPROCESSABLE_ENTITY, $this->client->getResponse()->getStatusCode());

@@ -2,18 +2,38 @@
 
 namespace MonIndemnisationJustice\Controller;
 
+use MonIndemnisationJustice\Controller\Trait\DysfonctionnementDisponibleTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class HomeController extends AbstractController
 {
+    use DysfonctionnementDisponibleTrait;
+
     #[Route('/', name: 'app_homepage')]
-    #[Route('/declarer-un-prejudice', name: 'app_category')]
     public function index(): Response
     {
-        return $this->render('index.html.twig', [
+        return $this->render('home/index.html.twig', [
+            'dysfonctionnementDisponible' => $this->dysfonctionnementDisponible(),
         ]);
+    }
+
+    #[Route('/motif/{profil}', name: 'app_homepage_motif', requirements: ['profil' => 'particulier|entreprise|avocat'])]
+    public function motif(string $profil): Response
+    {
+        return $this->render('home/motif.html.twig', [
+            'profil' => $profil,
+            'dysfonctionnementDisponible' => $this->dysfonctionnementDisponible(),
+            'scelleDisponible' => $this->scelleeDisponible(),
+        ]);
+    }
+
+    #[Route('/bris-de-porte/', name: 'bris_porte_accueil')]
+    #[Route('/declarer-un-prejudice', name: 'app_category')]
+    public function brisDePorte(): Response
+    {
+        return $this->render('bris-de-porte.html.twig');
     }
 
     #[Route('/faq', name: 'public_faq')]
