@@ -100,11 +100,11 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur invité, le lien affiche directement le formulaire de création d'espace, sans redirection. Seul le
+     * ETQ visiteur invité, le lien affiche directement le formulaire d'activation de compte, sans redirection. Seul le
      * courriel (l'identifiant, en lecture seule) est affiché ; les autres informations de la déclaration ne le sont
      * pas.
      */
-    public function testDemarrerDepuisInvitationOk(): void
+    public function testDemarrerDepuisDeclarationFDOOk(): void
     {
         $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
         $coordonneesRequerant = $declaration->getCoordonneesRequerant();
@@ -112,16 +112,17 @@ class BrisPorteControllerTest extends WebTestCase
         $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}");
 
         $this->assertResponseIsSuccessful();
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-        $this->assertStringContainsString($declaration->getReference(), $reactArgs['routes']['creerEspace']);
-        $this->assertArrayNotHasKey('inscription', $reactArgs);
+        $reactArgs = $this->getReactArgs();
+        $this->assertNotEmpty($reactArgs['token']);
         $this->assertSame($coordonneesRequerant->getCourriel(), $reactArgs['identifiant']);
+        $this->assertEmpty($reactArgs['erreurs']);
+        $this->assertArrayNotHasKey('inscription', $reactArgs);
         $this->assertArrayNotHasKey('nom', $reactArgs);
         $this->assertArrayNotHasKey('prenom', $reactArgs);
         $this->assertArrayNotHasKey('telephone', $reactArgs);
     }
 
-    public function testDemarrerDepuisInvitationKoReferenceInconnue(): void
+    public function testDemarrerDepuisDeclarationFDOKoReferenceInconnue(): void
     {
         $this->client->request('GET', '/bris-de-porte/invitation/NONNON');
 
@@ -131,47 +132,49 @@ class BrisPorteControllerTest extends WebTestCase
     /**
      * ETQ visiteur, un lien d'invitation à l'ancien format (code de 6 caractères) ne doit plus être accepté.
      */
-    public function testDemarrerDepuisInvitationKoAncienFormatDeCode(): void
+    public function testDemarrerDepuisDeclarationFDOKoAncienFormatDeCode(): void
     {
         $this->client->request('GET', '/bris-de-porte/invitation/G286QC');
 
-        $this->assertResponseRedirects('/bris-de-porte/', 302);
+        $this->assertResponseRedirects('/bris-de-porte', 302);
     }
 
     /**
-     * ETQ visiteur, un code au bon format mais qui ne correspond à aucune déclaration doit être refusé.
+     * ETQ visiteur, un code au bon format mais qui ne correspond à aucune déclaration doit être refusé, y compris à la
+     * soumission du formulaire.
      */
-    public function testDemarrerDepuisInvitationKoCodeInconnuDeMemeFormat(): void
+    #[DataProvider('donneesMethodesHttp')]
+    public function testDemarrerDepuisDeclarationFDOKoCodeInconnuDeMemeFormat(string $methode): void
     {
-        $this->client->request('GET', '/bris-de-porte/invitation/'.str_repeat('a', 32));
+        $this->client->request($methode, '/bris-de-porte/invitation/'.str_repeat('a', 32));
 
-        $this->assertResponseRedirects('/bris-de-porte/', 302);
+        $this->assertResponseRedirects('/bris-de-porte', 302);
+    }
+
+    public static function donneesMethodesHttp(): array
+    {
+        return [
+            'GET' => ['GET'],
+            'POST' => ['POST'],
+        ];
     }
 
     /**
-     * ETQ visiteur invité, créer mon espace crée le compte avec les informations de la déclaration (jamais celles du
-     * formulaire, puisqu'il n'y en a pas), et le mot de passe envoyé encodé est bien décodé puis haché.
+     * ETQ visiteur invité, activer mon compte crée le compte avec les informations de la déclaration (jamais celles du
+     * formulaire, puisqu'il n'y en a pas), avec le mot de passe choisi, puis me redirige vers la page de finalisation.
      */
-    public function testCreerEspaceJsonOk(): void
+    public function testDemarrerDepuisDeclarationFDOActivationOk(): void
     {
         $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
         $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
 
-        $this->client->request(
-            'POST',
-            "/bris-de-porte/invitation/{$declaration->getReference()}/creer-espace",
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('P4$sword'),
-                'cguOk' => true,
-            ])
-        );
+        $this->soumettreActivation($declaration, [
+            'motDePasse' => 'P4$sword',
+            'confirmation' => 'P4$sword',
+            'cguOk' => '1',
+        ]);
 
-        $this->assertResponseStatusCodeSame(201);
+        $this->assertResponseRedirects('/bris-de-porte/finaliser-la-creation', 302);
         $this->em->clear();
         $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
         $this->assertNotNull($usager);
@@ -179,67 +182,32 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur invité, une confirmation de mot de passe différente doit être refusée.
+     * ETQ visiteur invité, une saisie invalide doit ré-afficher le formulaire avec l'erreur associée au bon champ, sans
+     * créer de compte.
      */
-    public function testCreerEspaceJsonKoConfirmationDifferente(): void
+    #[DataProvider('donneesActivationKo')]
+    public function testDemarrerDepuisDeclarationFDOActivationKo(array $donnees, string $champEnErreur, bool $jetonValide = true): void
     {
         $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
+        $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
 
-        $this->client->request(
-            'POST',
-            "/bris-de-porte/invitation/{$declaration->getReference()}/creer-espace",
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('Autre1234$'),
-                'cguOk' => true,
-            ])
-        );
+        $this->soumettreActivation($declaration, $donnees, $jetonValide);
 
         $this->assertResponseStatusCodeSame(422);
+        $this->assertArrayHasKey($champEnErreur, $this->getReactArgs()['erreurs']);
+        $this->em->clear();
+        $this->assertNull($this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]));
     }
 
-    /**
-     * ETQ visiteur, une référence qui ne correspond à aucune déclaration doit être refusée.
-     */
-    public function testCreerEspaceJsonKoReferenceInconnue(): void
+    public static function donneesActivationKo(): array
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
-
-        $this->client->request(
-            'POST',
-            '/bris-de-porte/invitation/'.str_repeat('a', 32).'/creer-espace',
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('P4$sword'),
-                'cguOk' => true,
-            ])
-        );
-
-        $this->assertResponseStatusCodeSame(404);
-    }
-
-    /**
-     * ETQ visiteur sans invitation, le courriel saisi est obligatoire : sans lui, la création de compte est refusée.
-     */
-    public function testCreerCompteSansInvitationCourrielObligatoire(): void
-    {
-        $testEligibilite = self::getTestEligibiliteEnXpIncomplet()($this->em);
-        $this->initializePreinscription($testEligibilite);
-        $token = $this->getTokenCreationDeCompte();
-
-        $this->client->request('POST', '/bris-de-porte/creer-compte', $this->donneesInscription(''), [], [
-            'HTTP_X-Csrf-Token' => $token,
-        ]);
-
-        $this->assertResponseStatusCodeSame(422);
+        return [
+            'confirmation_differente' => [['motDePasse' => 'P4$sword', 'confirmation' => 'Autre1234$'], 'confirmation'],
+            'mot_de_passe_trop_court' => [['motDePasse' => 'P4$s', 'confirmation' => 'P4$s'], 'motDePasse'],
+            'mot_de_passe_sans_caractere_special' => [['motDePasse' => 'P4ssword', 'confirmation' => 'P4ssword'], 'motDePasse'],
+            'mot_de_passe_vide' => [['motDePasse' => '', 'confirmation' => ''], 'motDePasse'],
+            'jeton_csrf_invalide' => [['motDePasse' => 'P4$sword', 'confirmation' => 'P4$sword'], 'formulaire', false],
+        ];
     }
 
     protected function getDeclarationNonAttribueeAvecCourriel(): DeclarationFDOBrisPorte
@@ -259,38 +227,21 @@ class BrisPorteControllerTest extends WebTestCase
         return $declaration;
     }
 
-    protected function getTokenCreationDeCompte(): string
-    {
-        $this->client->request('GET', '/bris-de-porte/creation-de-compte');
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-
-        return $reactArgs['token'];
-    }
-
-    protected function getTokenCreerEspace(DeclarationFDOBrisPorte $declaration): string
-    {
-        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}");
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-
-        return $reactArgs['token'];
-    }
-
     /**
-     * @return array<string, mixed>
+     * Affiche le formulaire d'activation (pour obtenir le jeton CSRF), puis le soumet avec les données fournies.
      */
-    protected function donneesInscription(string $courriel): array
+    protected function soumettreActivation(DeclarationFDOBrisPorte $declaration, array $donnees, bool $jetonValide = true): void
     {
-        return [
-            'cguOk' => true,
-            'civilite' => 'M',
-            'prenom' => 'Rick',
-            'nomNaissance' => 'Hérent',
-            'nom' => 'Hérent',
-            'courriel' => $courriel,
-            'telephone' => '06123456789',
-            'motDePasse' => 'P4ssword',
-            'confirmation' => 'P4ssword',
-        ];
+        $url = "/bris-de-porte/invitation/{$declaration->getReference()}";
+        $this->client->request('GET', $url);
+        $token = $jetonValide ? $this->getReactArgs()['token'] : 'jeton-invalide';
+
+        $this->client->request('POST', $url, ['_token' => $token, ...$donnees]);
+    }
+
+    protected function getReactArgs(): array
+    {
+        return json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
     }
 
     /**
@@ -312,29 +263,6 @@ class BrisPorteControllerTest extends WebTestCase
             $this->assertTrue($this->client->getResponse()->isRedirect($redirection));
         } else {
             $this->assertTrue($this->client->getResponse()->isSuccessful());
-
-            $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-            $this->assertIsArray($reactArgs);
-            $token = $reactArgs['token'];
-            $this->assertNotEmpty($token);
-
-            $this->client->request('POST', '/bris-de-porte/creer-compte', [
-                'cguOk' => true,
-                'civilite' => 'M',
-                'prenom' => 'Rick',
-                'nomNaissance' => 'Hérent',
-                'nom' => 'Hérent',
-                'courriel' => 'rick.herent@courriel.fr',
-                'telephone' => '06123456789',
-                'motDePasse' => 'P4ssword',
-                'confirmation' => 'P4ssword',
-            ], [], [
-                'HTTP_X-Csrf-Token' => $token,
-            ]);
-
-            $this->client->request('GET', '/bris-de-porte/creation-de-compte');
-
-            $this->assertResponseRedirects('/bris-de-porte/finaliser-la-creation', 302, 'À la soumission du formulaire, je dois être redirigé vers la page de finalisation de la création de compte');
         }
     }
 

@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bris de porte : activation de mon compte{% endblock %}
+
+{% block main %}
+    <div class="fr-container fr-my-3w">
+        <div class="fr-stepper">
+            <h2 class="fr-stepper__title">
+                Création de votre compte
+                <span class="fr-stepper__state">Étape 1 sur 2</span>
+            </h2>
+            <div class="fr-stepper__steps" data-fr-current-step="2" data-fr-steps="3"></div>
+            <p class="fr-stepper__details">
+                <span class="fr-text--bold">Étape suivante :</span> Finaliser la création de votre compte
+            </p>
+        </div>
+
+        <div class="fr-grid-row fr-grid-row--center fr-mb-6w">
+            <div class="fr-col-lg-6 fr-col-md-8 fr-col-12">
+                <section class="fr-p-4w" style="border: 1px solid var(--border-default-grey)">
+                    <h2 class="fr-h4">Activer mon compte</h2>
+                    <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
+                        <p>
+                            Vos informations ont déjà été transmises par les forces de l'ordre. Il ne vous reste
+                            qu'à choisir un mot de passe pour activer votre compte.
+                        </p>
+                    </div>
+
+                    {# Formulaire d'activation (mot de passe) #}
+                    <div id="react-app"></div>
+
+                    <p class="fr-hr-or fr-my-3w">ou</p>
+
+                    <h3 class="fr-h5">Se connecter avec FranceConnect</h3>
+                    <p class="fr-text--sm">
+                        FranceConnect est la solution proposée par l'État pour sécuriser et simplifier la connexion
+                        aux services en ligne.
+                    </p>
+                    <div class="fr-highlight fr-mb-2w">
+                        <p>
+                            Attention ! Si vous vous inscrivez à la suite d'une déclaration des forces de l'ordre,
+                            assurez-vous que l'adresse mail fournie est associée à votre compte FranceConnect
+                            ({{ identifiant }}).
+                        </p>
+                    </div>
+
+                    {% if erreur_france_connect %}
+                        <div class="fr-alert fr-alert--error fr-alert--sm fr-mb-2w">
+                            <p>{{ erreur_france_connect }}</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="fr-connect-group">
+                        <a class="fr-connect" href="{{ url_france_connect }}" rel="nofollow">
+                            <span class="fr-connect__login">S’identifier avec</span>
+                            <span class="fr-connect__brand">FranceConnect</span>
+                        </a>
+                        <p>
+                            <a href="https://franceconnect.gouv.fr/" target="_blank" rel="noopener"
+                               title="Qu’est-ce que FranceConnect ? - nouvelle fenêtre">
+                                Qu’est-ce que FranceConnect ?
+                            </a>
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+{% endblock main %}
+
+{% block javascripts %}
+    <script id="react-arguments" type="application/json">
+        {{ react|default({})|json_encode()|raw }}
+    </script>
+
+    {% if est_vite_server_actif() %}
+        {% include '_vite_hmr_extra.html.twig' %}
+    {% endif %}
+
+    {{ vite_entry_script_tags('requerant/dossier/activation_compte') }}
+
+    {{ parent() }}
+{% endblock javascripts %}
