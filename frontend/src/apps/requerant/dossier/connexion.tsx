@@ -1,4 +1,4 @@
-import { CreationCompteBrisPorteForm } from "@/apps/requerant/dossier/components/CreationCompteBrisPorteForm.tsx";
+import { ConnexionCompteBrisPorteForm } from "@/apps/requerant/dossier/components/ConnexionCompteBrisPorteForm.tsx";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -11,11 +11,11 @@ const root = document.getElementById("react-app");
 if (root) {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
-      <CreationCompteBrisPorteForm
+      <ConnexionCompteBrisPorteForm
         token={args.token}
         identifiant={args.identifiant}
-        cguUrl={args.routes?.cgu}
         erreurs={args.erreurs}
+        routes={args.routes}
       />
     </React.StrictMode>,
   );

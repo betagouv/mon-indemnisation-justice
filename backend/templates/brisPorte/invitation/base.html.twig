@@ -1,6 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Bris de porte : activation de mon compte{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    {{ vite_entry_link_tags(block('entree_vite')) }}
+{% endblock stylesheets %}
 
 {% block main %}
     <div class="fr-container fr-my-3w">
@@ -18,15 +21,9 @@
         <div class="fr-grid-row fr-grid-row--center fr-mb-6w">
             <div class="fr-col-lg-6 fr-col-md-8 fr-col-12">
                 <section class="fr-p-4w" style="border: 1px solid var(--border-default-grey)">
-                    <h2 class="fr-h4">Activer mon compte</h2>
-                    <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
-                        <p>
-                            Vos informations ont déjà été transmises par les forces de l'ordre. Il ne vous reste
-                            qu'à choisir un mot de passe pour activer votre compte.
-                        </p>
-                    </div>
+                    {# Titre et explication propres à chaque page #}
+                    {% block introduction %}{% endblock %}
 
-                    {# Formulaire d'activation (mot de passe) #}
                     <div id="react-app"></div>
 
                     <p class="fr-hr-or fr-my-3w">ou</p>
@@ -77,7 +74,7 @@
         {% include '_vite_hmr_extra.html.twig' %}
     {% endif %}
 
-    {{ vite_entry_script_tags('requerant/dossier/activation_compte') }}
+    {{ vite_entry_script_tags(block('entree_vite')) }}
 
     {{ parent() }}
 {% endblock javascripts %}

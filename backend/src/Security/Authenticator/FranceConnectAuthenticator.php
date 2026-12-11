@@ -36,7 +36,7 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
      * Contexte d'origine de l'authentification, porté en session le temps de l'aller-retour vers FranceConnect, sous la
      * forme `<type>:<identifiant>` (ex. `declaration_fdo_bris_porte:<id>`).
      */
-    public const SESSION_CONTEXTE_ORIGINE = 'france_connect_contexte_origine';
+    private const SESSION_CONTEXTE_ORIGINE = 'france_connect_contexte_origine';
     public const ORIGINE_DECLARATION_FDO_BRIS_PORTE = 'declaration_fdo_bris_porte';
 
     public function __construct(
@@ -80,15 +80,13 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
             $courriel = strtolower($userInfo['email'] ?? '');
 
             // Venue d'une invitation : l'identité FranceConnect doit correspondre à celle de la déclaration
-            $contexteOrigine = self::lireContexteOrigine($request);
-            $declarationInvitation = null;
+            $declarationInvitation = $this->lireContexteOrigine($request);
 
             // Si inscription ou connexion FC issue d'une invitation par déclaration FDO
-            if (self::ORIGINE_DECLARATION_FDO_BRIS_PORTE === $contexteOrigine[0]) {
-                $declarationInvitation = $this->chargerDeclarationOrigine($contexteOrigine[1]);
+            if (null !== $declarationInvitation) {
                 $coordonneesRequerant = $declarationInvitation?->getCoordonneesRequerant();
 
-                if (null === $declarationInvitation || $declarationInvitation->estBrouillon() || $declarationInvitation->estAttribuee() || null === $coordonneesRequerant) {
+                if ($declarationInvitation->estBrouillon() || $declarationInvitation->estAttribuee() || null === $coordonneesRequerant) {
                     throw new CustomUserMessageAuthenticationException("Ce lien d'invitation n'est plus valide.");
                 }
 
@@ -164,23 +162,39 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
      * Mémorise le contexte d'origine de l'authentification (ex. une invitation suite à une déclaration FDO), afin de
      * pouvoir le retrouver au retour de FranceConnect.
      */
-    public static function definirContexteOrigine(Request $request, string $type, string $identifiant): void
+    public static function definirContexteOrigine(Request $request, DeclarationFDOBrisPorte $origine): void
     {
-        $request->getSession()->set(self::SESSION_CONTEXTE_ORIGINE, "{$type}:{$identifiant}");
+        $request->getSession()->set(
+            self::SESSION_CONTEXTE_ORIGINE,
+            [
+                'class' => get_class($origine),
+                'id' => $origine->getId(),
+            ]
+        );
     }
 
-    /**
-     * @return array{0: ?string, 1: ?string} le type et l'identifiant du contexte d'origine, s'il y en a un
-     */
-    protected static function lireContexteOrigine(Request $request): array
+    protected function lireContexteOrigine(Request $request): ?DeclarationFDOBrisPorte
     {
         $contexte = $request->getSession()->get(self::SESSION_CONTEXTE_ORIGINE);
 
-        if (!is_string($contexte) || !str_contains($contexte, ':')) {
-            return [null, null];
+        if (!is_array($contexte)) {
+            return null;
         }
 
-        return explode(':', $contexte, 2);
+        try {
+            list($class, $id) = $contexte;
+
+            return $this->em->getRepository($class)->find($id);
+        } catch (\Throwable $e) {
+            $this->logger->warning("Contexte FranceConnect d'origine non reconnu", [
+                'class' => $class,
+                'id' => $id,
+            ]);
+        } finally {
+            $request->getSession()->remove(self::SESSION_CONTEXTE_ORIGINE);
+        }
+
+        return null;
     }
 
     protected function chargerDeclarationOrigine(string $identifiant): ?DeclarationFDOBrisPorte
@@ -211,15 +225,10 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
     {
         $request->getSession()->getFlashBag()->add('erreur_identification', $exception->getMessage());
 
-        $contexteOrigine = self::lireContexteOrigine($request);
-        $request->getSession()->remove(self::SESSION_CONTEXTE_ORIGINE);
+        $declaration = $this->lireContexteOrigine($request);
 
-        if (self::ORIGINE_DECLARATION_FDO_BRIS_PORTE === $contexteOrigine[0]) {
-            $reference = $this->chargerDeclarationOrigine($contexteOrigine[1])?->getReference();
-
-            if (null !== $reference) {
-                return new RedirectResponse($this->urlGenerator->generate('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $reference]));
-            }
+        if (null !== ($reference = $declaration?->getReference())) {
+            return new RedirectResponse($this->urlGenerator->generate('bris_porte_invitation', ['reference' => $reference]));
         }
 
         return new RedirectResponse($this->urlGenerator->generate($this->loginPageRoute));
