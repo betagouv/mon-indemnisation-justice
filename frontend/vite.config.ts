@@ -153,8 +153,10 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
           // Espace requérant
           "requerant/dossier/tester_mon_eligibilite":
             "./src/apps/requerant/dossier/tester_mon_eligibilite.tsx",
-          "requerant/dossier/activation_compte":
-            "./src/apps/requerant/dossier/activation_compte.tsx",
+          "requerant/dossier/inscription":
+            "./src/apps/requerant/dossier/inscription.tsx",
+          "requerant/dossier/connexion":
+            "./src/apps/requerant/dossier/connexion.tsx",
           requerant: "./src/apps/requerant/requerant.tsx",
           // Espace agent FIP6
           "agent/fip6": "./src/apps/agent/fip6/fip6.tsx",

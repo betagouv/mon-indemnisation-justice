@@ -1,0 +1,15 @@
+{% extends 'brisPorte/invitation/base.html.twig' %}
+
+{% block title %}Bris de porte : connexion à mon compte{% endblock %}
+
+{% block entree_vite %}requerant/dossier/connexion{% endblock %}
+
+{% block introduction %}
+    <h2 class="fr-h4">Me connecter à mon compte</h2>
+    <div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w">
+        <p>
+            Connectez-vous au compte associé à l'adresse {{ identifiant }} : la déclaration des forces de l'ordre y
+            sera rattachée.
+        </p>
+    </div>
+{% endblock %}

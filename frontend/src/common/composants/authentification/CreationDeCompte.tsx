@@ -113,6 +113,7 @@ export function CreationDeCompte({
       />
 
       <Checkbox
+        id="creation-de-compte-cgu"
         className="fr-my-2w"
         options={[
           {
@@ -130,7 +131,7 @@ export function CreationDeCompte({
               </>
             ),
             nativeInputProps: {
-              id: "creation-de-compte-cgu-ok",
+              // Pas d'`id` ici : il écraserait celui auquel le libellé est associé (dérivé de l'`id` du groupe)
               name: "cguOk",
               checked: cguOk,
               onChange: (e) => onCguOkChange(e.target.checked),
