@@ -2,9 +2,15 @@
 
 namespace MonIndemnisationJustice\Service;
 
+use MonIndemnisationJustice\Entity\Adresse;
 use MonIndemnisationJustice\Entity\Agent;
+use MonIndemnisationJustice\Entity\BrisPorte;
+use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
 use MonIndemnisationJustice\Entity\Dossier;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\EtatDossierType;
+use MonIndemnisationJustice\Entity\PersonnePhysique;
+use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Repository\AgentRepository;
 use MonIndemnisationJustice\Repository\DossierRepository;
 
@@ -53,5 +59,35 @@ class DossierManager
     {
         $dossier->annulerEtat();
         $this->dossierRepository->save($dossier);
+    }
+
+    public function creerDepuisDeclaration(DeclarationFDOBrisPorte $declarationFDO, Usager $usager): Dossier
+    {
+        $dossier = Dossier::brisDePorte()
+            ->setType(DossierType::BRIS_PORTE)
+            ->setUsager($usager)
+            ->setRequerant(
+                // Si l'usager a déjà une personne physique associée, on utilise celle-ci
+                $usager->getPersonne()->getPersonnePhysique() ??
+                new PersonnePhysique()
+                    ->setPersonne($usager->getPersonne())
+            )
+            ->setBrisPorte(
+                new BrisPorte()
+                    ->setDateOperation($declarationFDO->getDateOperation())
+                    ->setAdresse(
+                        new Adresse()
+                            // On recopie les valeurs de l'adresse de la déclaration pour permettre au requérant de modifier
+                            ->setLigne1($declarationFDO->getAdresse()->getLigne1())
+                            ->setLigne2($declarationFDO->getAdresse()->getLigne2())
+                            ->setCodePostal($declarationFDO->getAdresse()->getCodePostal())
+                            ->setLocalite($declarationFDO->getAdresse()->getLocalite())
+                    )
+            );
+        $declarationFDO->setBrisPorte($dossier->getBrisPorte());
+
+        $this->dossierRepository->save($dossier);
+
+        return $dossier;
     }
 }
