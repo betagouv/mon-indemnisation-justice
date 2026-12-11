@@ -3,7 +3,6 @@
 namespace MonIndemnisationJustice\Controller\Requerant;
 
 use Doctrine\ORM\EntityManagerInterface;
-use MonIndemnisationJustice\Controller\BrisPorteController as PublicBrisPorteController;
 use MonIndemnisationJustice\Entity\Usager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -20,9 +19,6 @@ class HomeController extends AbstractController
     #[Route('/{extra?}', name: 'requerant_react', requirements: ['extra' => '.*'])]
     public function index(Request $request, EntityManagerInterface $em): Response
     {
-        // Suppression du contexte de session lié à l'inscription, s'il y en a un
-        $request->getSession()->remove(PublicBrisPorteController::CLEF_SESSION_PREINSCRIPTION);
-
         return $this->render('requerant/requerant.html.twig');
     }
 

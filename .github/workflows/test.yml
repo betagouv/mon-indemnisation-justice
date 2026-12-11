@@ -200,6 +200,26 @@ jobs:
                       "street_address" : "37 rue du Nivernais",
                       "birthplace": "35500",
                       "birthcountry": "99100"
+                  },
+                  {
+                      "_title": "Ivan VITE",
+                      "_comment": "Sans compte, invité par une déclaration FDO (fixture FDOFixture)",
+                      "sub": "8b0e3f4c-5d2a-4f61-9c7e-2a1d6b9e0f53",
+                      "email": "ivan.vite@courriel.fr",
+                      "gender": "male",
+                      "given_name": "Ivan",
+                      "given_name_array": [
+                          "Ivan"
+                      ],
+                      "family_name": "VITE",
+                      "phone_number": "0612345678",
+                      "birthdate": "1990-05-17",
+                      "country" : "France",
+                      "locality" : "Paris",
+                      "postal_code" : "75011",
+                      "street_address" : "8 rue des Invitations",
+                      "birthplace": "75056",
+                      "birthcountry": "99100"
                   }
                 ]
               }

@@ -4,32 +4,26 @@ declare(strict_types=1);
 
 namespace MonIndemnisationJustice\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
-use MonIndemnisationJustice\Dto\Inscription;
+use MonIndemnisationJustice\Dto\ActivationCompteBrisPorte;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
-use MonIndemnisationJustice\Entity\Dossier;
-use MonIndemnisationJustice\Entity\Metadonnees\NavigationRequerant;
-use MonIndemnisationJustice\Entity\Personne;
-use MonIndemnisationJustice\Entity\RapportAuLogement;
 use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
-use MonIndemnisationJustice\Forms\TestEligibiliteBrisPorteType;
+use MonIndemnisationJustice\Forms\ActivationCompteBrisPorteType;
+use MonIndemnisationJustice\Repository\DeclarationFDOBrisPorteRepository;
+use MonIndemnisationJustice\Security\Authenticator\FranceConnectAuthenticator;
 use MonIndemnisationJustice\Security\Oidc\OidcClient;
-use MonIndemnisationJustice\Service\ConstructeurUsagerDepuisDeclaration;
-use MonIndemnisationJustice\Service\Mailer;
+use MonIndemnisationJustice\Service\DossierManager;
+use MonIndemnisationJustice\Service\UsagerManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
-use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class PreInscription
@@ -45,90 +39,35 @@ class PreInscription
 #[Route('/bris-de-porte')]
 class BrisPorteController extends AbstractController
 {
-    public const CLEF_SESSION_TEST_ELIGIBILITE = 'testEligibilite';
-    public const CLEF_SESSION_PREINSCRIPTION = 'preinscription';
-    public const CLEF_SESSION_INVITATION_FRANCE_CONNECT = 'invitation_france_connect';
-
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly UserPasswordHasherInterface $userPasswordHasher,
-        private readonly Mailer $mailer,
+        protected readonly DeclarationFDOBrisPorteRepository $declarationFDOBrisPorteRepository,
         #[Autowire(service: 'oidc_client_france_connect')]
         protected readonly OidcClient $oidcClientFranceConnect,
-        private readonly ConstructeurUsagerDepuisDeclaration $constructeurUsagerDepuisDeclaration,
     ) {
     }
 
-    #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET', 'POST'])]
+    #[Route('', name: 'bris_porte_accueil')]
+    public function accueil(): Response
+    {
+        return $this->render('bris-de-porte.html.twig');
+    }
+
+    #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]
     public function testerMonEligibilite(Request $request): Response
     {
-        $usager = $this->getUser();
-        if ($usager instanceof Usager) {
-            /** @var Usager $usager */
-            if (null !== $usager->getDernierDossier() && !$usager->getDernierDossier()->estDepose()) {
-                return $this->redirectToRoute('requerant_react', ['extra' => "dossier/bris-de-porte/{$usager->getDernierDossier()->getId()}/"]);
-            }
-
-            // Sinon, on poursuit le test d'éligibilité en vue de créer un nouveau dossier.
-        }
-
-        $preinscription = $this->getPreinscription($request);
-        $testEligibilite = $preinscription->testEligibilite ?? new TestEligibiliteBrisPorte();
-
-        if ($request->getSession()->has(AtterrissageController::SESSION_KEY)) {
-            $testEligibilite->estIssuAttestation = true;
-
-            $request->getSession()->remove(AtterrissageController::SESSION_KEY);
-        }
-
-        $form = $this->createForm(TestEligibiliteBrisPorteType::class, $testEligibilite);
-
-        if (Request::METHOD_POST === $request->getMethod()) {
-            $form->handleRequest($request);
-            if ($form->isSubmitted() && $form->isValid()) {
-                /** @var TestEligibiliteBrisPorte $testEligibilite */
-                $testEligibilite = $form->getData();
-
-                $testEligibilite->estEligibleExperimentation = true;
-                $testEligibilite->dateSoumission = new \DateTimeImmutable();
-
-                $this->entityManager->persist($testEligibilite);
-                $this->entityManager->flush();
-
-                if ($usager instanceof Usager) {
-                    $testEligibilite->usager = $usager;
-                    $dossier = Dossier::brisDePorteDepuisTestEligibilite($testEligibilite);
-
-
-                    $this->entityManager->persist($dossier);
-                    $this->entityManager->flush();
-
-                    return $this->redirectToRoute('requerant_react', ['extra' => "dossier/bris-de-porte/{$dossier->getId()}/"]);
-                }
-
-                if (null !== $testEligibilite->usager) {
-                    return $this->redirectToRoute('bris_porte_finaliser_la_creation');
-                }
-
-                $preinscription->testEligibilite = $testEligibilite;
-                $this->setPreinscription($request, $preinscription);
-
-                return $this->redirectToRoute('bris_porte_creation_de_compte');
-            }
-        }
-
         return $this->render(
             'brisPorte/tester_mon_eligibilite.html.twig',
-            [
-                'form' => $form,
-            ]
         );
     }
 
-    #[Route('/invitation/{reference}', name: 'bris_porte_demarrer_depuis_invitation', methods: ['GET'])]
     /**
      * Route depuis laquelle atterrissent les requérants qui sont invités à déposer suite à la déclaration d'erreur
-     * opérationnelle de la part d'un agent des FDO.
+     * opérationnelle de la part d'un agent des FDO (lien du courriel d'invitation).
+     *
+     * Elle ne fait qu'aiguiller :
+     * * un usager déjà connecté avec le courriel de la déclaration se voit créer le dossier ;
+     * * une invitation déjà utilisée dont le compte reste à activer renvoie vers la finalisation ;
+     * * sinon, le requérant est invité à créer son compte (ou à se connecter, depuis la page d'inscription).
      *
      * Ici, on fait le choix délibéré de ne pas utiliser de `MapEntity` pour l'instance de la déclaration associée à la
      * référénce donnée pour pouvoir, à terme, contrôler le nombre de tentatives effectuées et ainsi appliquer un _rate
@@ -137,285 +76,212 @@ class BrisPorteController extends AbstractController
      * Idem avec la `$reference` pour laquelle aucun `requirement` n'est défini sur la route puisqu'on souhaite intégrer
      * toutes les tentatives au quota de l'utilisateur courant.
      */
-    public function demarrerDepuisInvitation(
-        Request $request,
-        string $reference,
-        UrlGeneratorInterface $router,
-        CsrfTokenManagerInterface $csrfTokenManager,
-    ): Response {
-        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
-            // TODO compter la tentative pour le rate limiter
-            return $this->redirectToRoute('bris_porte_accueil');
-        }
-
-        $declaration = $this->entityManager->getRepository(DeclarationFDOBrisPorte::class)->findARattacher($reference);
+    #[Route('/invitation/{reference}', name: 'bris_porte_demarrer_depuis_declaration_fdo', methods: ['GET'])]
+    public function demarrerDepuisDeclarationFDO(string $reference, DossierManager $dossierManager, Security $security): Response
+    {
+        $declaration = $this->chargerDeclarationARattacher($reference);
 
         if (null === $declaration) {
+            // Invitation déjà utilisée, mais dont le compte reste à activer
+            if (null !== $this->chargerUsagerAActiver($reference)) {
+                return $this->redirectToRoute('bris_porte_invitation_finalisation', ['reference' => $reference]);
+            }
+
             // TODO compter la tentative pour le rate limiter
             return $this->redirectToRoute('bris_porte_accueil');
         }
 
-        // Portée en session le temps de l'aller-retour vers FranceConnect : FranceConnectAuthenticator vérifiera que
-        // l'identité obtenue correspond à celle de cette déclaration.
-        $request->getSession()->set(self::CLEF_SESSION_INVITATION_FRANCE_CONNECT, $reference);
+        // Si un usager est actuellement connecté
+        if (($usager = $security->getUser()) instanceof Usager) {
+            // Si l'adresse courriel ne correspond pas, on renvoie vers la page d'accueil des bris de porte
+            // TODO afficher un message d'erreur le jour où on met en place la vérification du code postal avec rate limiter
+            if (strtolower($usager->getCourriel()) !== strtolower($declaration->getCoordonneesRequerant()->getCourriel())) {
+                return $this->redirectToRoute('bris_porte_accueil');
+            }
+            // On crée le dossier pour l'usager
+            $dossierManager->creerDepuisDeclaration($declaration, $usager);
 
-        // Pas de redirection : l'URL de l'invitation reste affichée, et porte elle-même le lien avec la déclaration.
-        // Les informations du requérant sont déjà connues (saisies par l'agent) : seul un mot de passe est demandé.
-        return $this->render('brisPorte/creation_de_compte.html.twig', [
-            'react' => [
-                'routes' => [
-                    'creerEspace' => $router->generate('bris_porte_creer_espace_json', ['reference' => $reference]),
-                    'finaliserLaCreation' => $router->generate('bris_porte_finaliser_la_creation'),
-                    'inscriptionFranceConnect' => $this->oidcClientFranceConnect->buildAuthorizeUrl($request, 'securite_usager_inscription'),
-                    'cgu' => $router->generate('public_cgu'),
-                ],
-                'token' => $csrfTokenManager->getToken('creer-espace')->getValue(),
-                'identifiant' => $declaration->getCoordonneesRequerant()?->getCourriel(),
-                'erreur' => $request->getSession()->getFlashBag()->get('erreur_identification')[0] ?? null,
+            return $this->redirectToRoute('requerant_react');
+        }
+
+        return $this->redirectToRoute('bris_porte_invitation_inscription', ['reference' => $reference]);
+    }
+
+    /**
+     * Création du compte à partir de l'invitation : seul un mot de passe est demandé, l'identifiant étant le courriel
+     * de la déclaration. En cas de succès, le dossier est créé et le requérant doit encore activer son compte via le
+     * lien reçu par courriel.
+     */
+    #[Route('/invitation/{reference}/inscription', name: 'bris_porte_invitation_inscription', methods: ['GET', 'POST'])]
+    public function inscriptionDepuisDeclarationFDO(
+        Request $request,
+        string $reference,
+        UsagerManager $usagerManager,
+        DossierManager $dossierManager,
+        CsrfTokenManagerInterface $csrfTokenManager,
+        ValidatorInterface $validator,
+    ): Response {
+        if (null === ($declaration = $this->chargerDeclarationARattacher($reference))) {
+            return $this->redirectToRoute('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $reference]);
+        }
+
+        $formulaire = $this->createForm(ActivationCompteBrisPorteType::class, new ActivationCompteBrisPorte());
+        $formulaire->handleRequest($request);
+        $erreurs = [];
+
+        if ($formulaire->isSubmitted()) {
+            if ($formulaire->isValid()) {
+                /** @var ActivationCompteBrisPorte $activation */
+                $activation = $formulaire->getData();
+
+                $usager = Usager::creerDepuisDeclaration($declaration);
+
+                // TODO supprimer cette vérification lorsque les cas seront pris en charge en amont
+                // La validation du courriel (valide, unique) est portée par l'entité
+                $violations = $validator->validate($usager);
+                if (count($violations) > 0) {
+                    $erreurs['formulaire'] = $violations->get(0)->getMessage();
+                } else {
+                    $usagerManager->activer($usager, $activation->motDePasse);
+                    $dossierManager->creerDepuisDeclaration($declaration, $usager);
+
+                    return $this->redirectToRoute('bris_porte_invitation_finalisation', ['reference' => $reference]);
+                }
+            } else {
+                foreach ($formulaire->getErrors(true) as $erreur) {
+                    // Les erreurs sans champ d'origine (jeton CSRF notamment) portent sur le formulaire entier
+                    $erreurs[$erreur->getOrigin()?->getName() ?: 'formulaire'] ??= $erreur->getMessage();
+                }
+            }
+        }
+
+        return $this->afficherInvitation($request, $declaration, 'inscription', [
+            'token' => $csrfTokenManager->getToken(ActivationCompteBrisPorteType::class)->getValue(),
+            'erreurs' => (object) $erreurs,
+        ], empty($erreurs) ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    /**
+     * Connexion d'un requérant ayant déjà un compte associé au courriel de la déclaration.
+     *
+     * Le formulaire est soumis à l'authentificateur `form_login` du pare-feu requérant (throttling, vérification du
+     * compte...) : en cas de succès, il redirige vers l'invitation, qui crée alors le dossier pour l'usager connecté ;
+     * en cas d'échec, il revient sur cette page.
+     */
+    #[Route('/invitation/{reference}/connexion', name: 'bris_porte_invitation_connexion', methods: ['GET'])]
+    public function connexionDepuisDeclarationFDO(
+        Request $request,
+        string $reference,
+        CsrfTokenManagerInterface $csrfTokenManager,
+        AuthenticationUtils $authenticationUtils,
+    ): Response {
+        if (null === ($declaration = $this->chargerDeclarationARattacher($reference))) {
+            return $this->redirectToRoute('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $reference]);
+        }
+
+        $erreurConnexion = $authenticationUtils->getLastAuthenticationError();
+        $erreurs = [];
+
+        if ($erreurConnexion instanceof TooManyLoginAttemptsAuthenticationException) {
+            $erreurs['formulaire'] = 'Trop de tentatives de connexion, veuillez attendre quelques minutes avant de ré-essayer';
+        } elseif ($erreurConnexion instanceof BadCredentialsException) {
+            $erreurs['formulaire'] = 'Identifiants invalides';
+        } elseif (null !== $erreurConnexion) {
+            $erreurs['formulaire'] = $erreurConnexion->getMessage();
+        }
+
+        return $this->afficherInvitation($request, $declaration, 'connexion', [
+            'token' => $csrfTokenManager->getToken('authenticate')->getValue(),
+            'erreurs' => (object) $erreurs,
+            'routes' => [
+                'connexion' => $this->generateUrl('securite_connexion_requerant'),
+                'succes' => $this->generateUrl('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $reference]),
+                'echec' => $this->generateUrl('bris_porte_invitation_connexion', ['reference' => $reference]),
+                'motDePasseOublie' => $this->generateUrl('securite_connexion'),
             ],
         ]);
     }
 
     /**
-     * Création du compte à partir d'une invitation : les informations du requérant viennent uniquement de la
-     * déclaration en base (saisies par l'agent). Seuls le mot de passe et l'acceptation des CGU sont demandés, donc
-     * pas de DTO dédié : les trois valeurs sont lues et validées directement.
-     *
-     * Le mot de passe est encodé en base64 côté client avant l'envoi, puis décodé ici avant d'être haché par Symfony.
+     * Message invitant le requérant à activer son compte via le lien reçu par courriel. Il reste affiché (y compris
+     * après rafraîchissement) tant que l'usager du dossier créé depuis la déclaration n'a pas activé son compte.
      */
-    #[Route(path: '/invitation/{reference}/creer-espace', name: 'bris_porte_creer_espace_json', methods: ['POST'], format: 'json')]
-    public function creerEspaceJson(Request $request, string $reference, CsrfTokenManagerInterface $csrfTokenManager, ValidatorInterface $validator): Response
+    #[Route('/invitation/{reference}/finalisation', name: 'bris_porte_invitation_finalisation', methods: ['GET'])]
+    public function finalisationDepuisDeclarationFDO(string $reference): Response
     {
-        if (!$csrfTokenManager->isTokenValid(new CsrfToken('creer-espace', $request->headers->get('X-Csrf-Token')))) {
-            return new JsonResponse('Le jeton CSRF est invalide.', Response::HTTP_NOT_ACCEPTABLE);
+        if (null === ($usager = $this->chargerUsagerAActiver($reference))) {
+            return $this->redirectToRoute('bris_porte_demarrer_depuis_declaration_fdo', ['reference' => $reference]);
         }
 
-        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
-            return new JsonResponse('Lien d\'invitation invalide.', Response::HTTP_NOT_FOUND);
-        }
-
-        $declaration = $this->entityManager->getRepository(DeclarationFDOBrisPorte::class)->findARattacher($reference);
-
-        if (null === $declaration) {
-            return new JsonResponse('Lien d\'invitation invalide.', Response::HTTP_NOT_FOUND);
-        }
-
-        $coordonneesRequerant = $declaration->getCoordonneesRequerant();
-        if (null === $coordonneesRequerant) {
-            return new JsonResponse('Aucune information n\'est associée à cette invitation.', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $donnees = $request->getPayload();
-        $motDePasse = base64_decode($donnees->get('motDePasse', ''), true) ?: '';
-        $confirmation = base64_decode($donnees->get('confirmation', ''), true) ?: '';
-        $cguOk = true === $donnees->get('cguOk');
-
-        $violations = $validator->validate($motDePasse, [
-            new Assert\Length(min: 8, minMessage: 'Votre mot de passe doit contenir au moins 8 caractères'),
-            new Assert\Regex('/\d/', message: 'Votre mot de passe doit contenir au moins 1 chiffre'),
-            new Assert\Regex('/[^a-zA-Z0-9]/', message: 'Votre mot de passe doit contenir au moins 1 caractère spécial'),
-        ]);
-        if (count($violations) > 0) {
-            return new JsonResponse($violations->get(0)->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-        if ($motDePasse !== $confirmation) {
-            return new JsonResponse('Les deux mots de passe doivent être identiques', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-        if (!$cguOk) {
-            return new JsonResponse('Vous devez accepter les conditions générales d\'utilisation', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $usager = $this->constructeurUsagerDepuisDeclaration->construire($declaration);
-
-        $violations = $validator->validate($usager);
-        if (count($violations) > 0) {
-            return new JsonResponse($violations->get(0)->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        // Le mot de passe décodé est haché par Symfony, comme pour la création de compte générale
-        $usager->setPassword($this->userPasswordHasher->hashPassword($usager, $motDePasse));
-        $usager->genererJetonVerification();
-
-        $this->entityManager->persist($usager);
-        $this->entityManager->flush();
-
-        $preinscription = $this->getPreinscription($request);
-        $preinscription->requerant = $usager;
-        $this->setPreinscription($request, $preinscription);
-
-        $this->mailer
-            ->toRequerant($usager)
-            ->subject("Activation de votre compte sur l'application Mon Indemnisation Justice")
-            ->htmlTemplate('email/inscription_a_finaliser.html.twig', [
-                'usager' => $usager,
-            ])
-            ->send();
-
-        return new JsonResponse('', Response::HTTP_CREATED);
-    }
-
-    #[Route(path: '/creation-de-compte', name: 'bris_porte_creation_de_compte', methods: ['GET'])]
-    public function creationDeCompte(
-        Request $request,
-        NormalizerInterface $normalizer,
-        UrlGeneratorInterface $router,
-        CsrfTokenManagerInterface $csrfTokenManager,
-    ): Response {
-        if ($this->getUser() instanceof Usager) {
-            return $this->redirectToRoute('requerant_home_index');
-        }
-
-        $inscription = new Inscription();
-        $preinscription = $this->getPreinscription($request);
-
-        if (null !== $preinscription->requerant) {
-            return $this->redirectToRoute('bris_porte_finaliser_la_creation');
-        }
-
-        if (null === $preinscription->testEligibilite) {
-            return $this->redirectToRoute('bris_porte_tester_eligibilite');
-        }
-
-        return $this->render('brisPorte/creation_de_compte.html.twig', [
-            'react' => [
-                'routes' => [
-                    'connexion' => $router->generate('securite_connexion'),
-                    'inscriptionFranceConnect' => $this->oidcClientFranceConnect->buildAuthorizeUrl($request, 'securite_usager_inscription'),
-                    'cgu' => $router->generate('public_cgu'),
-                ],
-                'token' => $csrfTokenManager->getToken('creation-de-compte')->getValue(),
-                'inscription' => $normalizer->normalize($inscription, 'json'),
-                'franceConnect' => !(RapportAuLogement::BAILLEUR_SOCIAL === $preinscription->testEligibilite?->rapportAuLogement),
-            ],
+        return $this->render('brisPorte/finaliser_la_creation.html.twig', [
+            'email' => $usager->getCourriel(),
         ]);
     }
 
-    #[Route(path: '/creer-compte', name: 'bris_porte_creation_de_compte_json', methods: ['POST'], format: 'json')]
-    public function creerCompteJson(
-        #[MapRequestPayload]
-        Inscription $inscription,
-        Request $request,
-        CsrfTokenManagerInterface $csrfTokenManager,
-        ValidatorInterface $validator,
-    ): Response {
-        if (!$csrfTokenManager->isTokenValid(new CsrfToken('creation-de-compte', $request->headers->get('X-Csrf-Token')))) {
-            return new JsonResponse('Le jeton CSRF est invalide.', Response::HTTP_NOT_ACCEPTABLE);
-        }
-
-        $preinscription = $this->getPreinscription($request);
-        $testEligibilite = $preinscription->testEligibilite;
-
-        // Création du compte requérant
-        $usager = new Usager()
-            ->setEmail($inscription->courriel ?? '')
-            ->setPersonne(
-                new Personne()
-                    ->setCivilite($inscription->civilite)
-                    ->setPrenom($inscription->prenom)
-                    ->setCourriel($inscription->courriel ?? '')
-                    ->setTelephone($inscription->telephone)
-                    ->setNom($inscription->nom)
-                    ->setNomNaissance($inscription->nomNaissance ?? $inscription->nom)
-            );
-
-        // La validation du courriel (obligatoire, valide, unique) est portée par l'entité
-        $violations = $validator->validate($usager);
-        if (count($violations) > 0) {
-            return new JsonResponse($violations->get(0)->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $usager->setPassword(
-            $this->userPasswordHasher->hashPassword(
-                $usager,
-                $inscription->motDePasse
-            )
-        );
-        $usager->genererJetonVerification();
-        $usager->setNavigation(new NavigationRequerant(
-            idTestEligibilite: $testEligibilite?->id,
-        ));
-
-        $this->entityManager->persist($usager);
-
-        if (null !== $testEligibilite) {
-            $testEligibilite->usager = $usager;
-            $this->entityManager->persist($testEligibilite);
-        }
-
-        $this->entityManager->flush();
-
-        $preinscription->requerant = $usager;
-        $this->setPreinscription($request, $preinscription);
-
-        // Envoi du mail de confirmation.
-        $this->mailer
-            ->toRequerant($usager)
-            ->subject("Activation de votre compte sur l'application Mon Indemnisation Justice")
-            ->htmlTemplate('email/inscription_a_finaliser.html.twig', [
-                'usager' => $usager,
-            ])
-            ->send();
-
-        return new JsonResponse('', Response::HTTP_CREATED);
-    }
-
-    #[Route(path: '/tester-adresse-courriel', name: 'bris_porte_tester_adresse_courriel', methods: ['POST'], format: 'json')]
-    public function testerAdresseCourrielJson(Request $request): Response
+    /**
+     * Page d'invitation (inscription ou connexion) : le stepper et FranceConnect sont portés par le template, le
+     * formulaire par l'application React.
+     */
+    protected function afficherInvitation(Request $request, DeclarationFDOBrisPorte $declaration, string $formulaire, array $react, int $statut = Response::HTTP_OK): Response
     {
-        $adresse = $request->getPayload()->get('adresse');
+        $reference = $declaration->getReference();
+        $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
 
-        if (!filter_var($adresse, FILTER_VALIDATE_EMAIL)) {
-            return new JsonResponse("{$adresse} n'est pas une adresse courriel valide", Response::HTTP_BAD_REQUEST);
-        }
-
-        $existant = $this->entityManager->getRepository(Usager::class)->findOneBy(['email' => $adresse]);
-
-        return new JsonResponse(['disponible' => null === $existant], Response::HTTP_OK);
-    }
-
-    #[Route(path: '/finaliser-la-creation', name: 'bris_porte_finaliser_la_creation')]
-    public function finaliserLaCreation(Request $request): Response
-    {
-        $preinscription = $this->getPreinscription($request);
-
-        if (null === $preinscription->requerant) {
-            if (null === $preinscription->testEligibilite) {
-                return $this->redirectToRoute('bris_porte_tester_eligibilite');
-            }
-
-            return $this->redirectToRoute('bris_porte_creation_de_compte');
-        }
+        // Portée en session le temps de l'aller-retour vers FranceConnect : FranceConnectAuthenticator vérifiera que
+        // l'identité obtenue correspond à celle de cette déclaration.
+        FranceConnectAuthenticator::definirContexteOrigine($request, FranceConnectAuthenticator::ORIGINE_DECLARATION_FDO_BRIS_PORTE, (string) $declaration->getId());
 
         return $this->render(
-            'brisPorte/finaliser_la_creation.html.twig',
+            'brisPorte/demarrer_depuis_declaration_fdo.html.twig',
             [
-                'email' => $preinscription->requerant->getEmail(),
-            ]
+                'formulaire' => $formulaire,
+                'identifiant' => $courriel,
+                'url_france_connect' => $this->oidcClientFranceConnect->buildAuthorizeUrl($request, 'securite_usager_inscription'),
+                'erreur_france_connect' => $request->getSession()->getFlashBag()->get('erreur_identification')[0] ?? null,
+                'react' => array_replace_recursive([
+                    'formulaire' => $formulaire,
+                    'identifiant' => $courriel,
+                    'routes' => [
+                        'cgu' => $this->generateUrl('public_cgu'),
+                        'inscription' => $this->generateUrl('bris_porte_invitation_inscription', ['reference' => $reference]),
+                        'connexion' => $this->generateUrl('bris_porte_invitation_connexion', ['reference' => $reference]),
+                    ],
+                ], $react),
+            ],
+            new Response(status: $statut),
         );
     }
 
-    protected function getPreinscription(Request $request): PreInscription
+    /**
+     * Déclaration soumise, non encore rattachée à un dossier et dont le courriel du requérant est valide.
+     */
+    protected function chargerDeclarationARattacher(string $reference): ?DeclarationFDOBrisPorte
     {
-        $session = $request->getSession()->get(self::CLEF_SESSION_PREINSCRIPTION, []);
+        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
+            return null;
+        }
 
-        return new PreInscription(
-            testEligibilite: $this->chargerEntite(TestEligibiliteBrisPorte::class, @$session['testEligibilite'] ?? $request->getSession()->get(self::CLEF_SESSION_TEST_ELIGIBILITE)),
-            declarationErreurOperationnelle: $this->chargerEntite(DeclarationFDOBrisPorte::class, @$session['declarationErreurOperationnelle']),
-            requerant: $this->chargerEntite(Usager::class, @$session['requerant']),
-        );
+        $declaration = $this->declarationFDOBrisPorteRepository->findARattacher($reference);
+        $courriel = $declaration?->getCoordonneesRequerant()?->getCourriel();
+
+        if (null === $declaration || null === $courriel || !filter_var($courriel, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+
+        return $declaration;
     }
 
-    protected function setPreinscription(Request $request, PreInscription $preinscription): void
+    /**
+     * Usager du dossier créé depuis la déclaration, s'il n'a pas encore activé son compte.
+     */
+    protected function chargerUsagerAActiver(string $reference): ?Usager
     {
-        $request->getSession()->set(self::CLEF_SESSION_PREINSCRIPTION, [
-            'testEligibilite' => $preinscription->testEligibilite?->id,
-            'declarationErreurOperationnelle' => $preinscription->declarationErreurOperationnelle?->getId(),
-            'requerant' => $preinscription->requerant?->getId(),
-        ]);
-    }
+        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
+            return null;
+        }
 
-    protected function chargerEntite(string $class, mixed $id = null): ?object
-    {
-        return $id ? $this->entityManager->getRepository($class)->find($id) : null;
+        $usager = $this->declarationFDOBrisPorteRepository->findOneBy(['reference' => $reference])?->getDossier()?->getUsager();
+
+        return null !== $usager && !$usager->estVerifieCourriel() ? $usager : null;
     }
 }

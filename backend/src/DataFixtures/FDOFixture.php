@@ -17,11 +17,33 @@ use MonIndemnisationJustice\Entity\Document;
 use MonIndemnisationJustice\Entity\FDO\EtablissementFDO;
 use MonIndemnisationJustice\Entity\GeoCodePostal;
 use MonIndemnisationJustice\Entity\ProcedureJudiciaire;
+use MonIndemnisationJustice\Entity\Usager;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class FDOFixture extends Fixture implements DependentFixtureInterface
 {
-    public function __construct(protected readonly MailpitManager $mailpitManager)
-    {
+    /*
+     * Références d'invitation des déclarations dédiées aux tests end-to-end du démarrage depuis une déclaration FDO
+     * (`end2end/tests/demarrage-depuis-declaration-fdo.e2e.test.ts`), chargées uniquement en environnement de `test`.
+     */
+
+    /** Activation par courriel et mot de passe */
+    public const REFERENCE_INVITATION_ACTIVATION_COURRIEL = 'e2e00000000000000000000000000001';
+
+    /** Activation via FranceConnect, avec l'identité dont le courriel correspond (« Ivan VITE » du bouchon OIDC) */
+    public const REFERENCE_INVITATION_ACTIVATION_FRANCE_CONNECT = 'e2e00000000000000000000000000002';
+
+    /** Activation via FranceConnect, avec une identité dont le courriel ne correspond pas */
+    public const REFERENCE_INVITATION_FRANCE_CONNECT_MAUVAIS_COURRIEL = 'e2e00000000000000000000000000003';
+
+    /** Connexion avec un compte existant (`requerant-istres`, mot de passe des fixtures) */
+    public const REFERENCE_INVITATION_CONNEXION = 'e2e00000000000000000000000000004';
+
+    public function __construct(
+        protected readonly MailpitManager $mailpitManager,
+        #[Autowire('%kernel.environment%')]
+        protected readonly string $environnement,
+    ) {
     }
 
     public function getDependencies(): array
@@ -31,6 +53,7 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
             DocumentFixture::class,
             AdministrationFixture::class,
             GeoFixture::class,
+            UsagerFixture::class,
         ];
     }
 
@@ -197,11 +220,59 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
                     ->setNom('LEMÉE')
                     ->setPrenom('Pierre')
                     ->setCivilite(Civilite::M)
-                    ->setCourriel('pierre.lemee@3f-habitat.fr')
+                    ->setCourriel($this->getReference('requerant-aix-en-provence', Usager::class)->getEmail())
                     ->setTelephone('0123456789')
             );
         $manager->persist($declarationGendarmerie);
 
+        if ('test' === $this->environnement) {
+            $this->chargerDeclarationsInvitation($manager);
+        }
+
         $manager->flush();
+    }
+
+    protected function chargerDeclarationsInvitation(ObjectManager $manager): void
+    {
+        $invitations = [
+            self::REFERENCE_INVITATION_ACTIVATION_COURRIEL => ['Isabelle', 'NVITÉE', Civilite::MME, 'isabelle.nvitee@courriel.fr'],
+            self::REFERENCE_INVITATION_ACTIVATION_FRANCE_CONNECT => ['Ivan', 'VITE', Civilite::M, 'ivan.vite@courriel.fr'],
+            self::REFERENCE_INVITATION_FRANCE_CONNECT_MAUVAIS_COURRIEL => ['Paul', 'HYTE', Civilite::M, 'paul.hyte@courriel.fr'],
+            self::REFERENCE_INVITATION_CONNEXION => ['Isidore', 'TRES', Civilite::M, $this->getReference('requerant-istres', Usager::class)->getEmail()],
+        ];
+
+        foreach ($invitations as $reference => [$prenom, $nom, $civilite, $courriel]) {
+            $manager->persist(
+                new DeclarationFDOBrisPorte()
+                    ->setReference($reference)
+                    ->setEstErreur(DeclarationFDOBrisPorteErreurType::OUI)
+                    ->setDescriptionErreur('Intervention à la mauvaise porte')
+                    ->setDateCreation(new \DateTimeImmutable()->sub(\DateInterval::createFromDateString('2 days')))
+                    ->setDateOperation(new \DateTimeImmutable()->sub(\DateInterval::createFromDateString('3 days')))
+                    ->setDateSoumission(new \DateTimeImmutable()->sub(\DateInterval::createFromDateString('1 day')))
+                    // Un agent sans autre déclaration, pour ne pas modifier les listes des autres agents
+                    ->setAgent($this->getReference('agent-interieur', Agent::class))
+                    ->setAdresse(
+                        new Adresse()
+                            ->setLigne1('8 rue des Invitations')
+                            ->setCodePostal('75011')
+                            ->setLocalite('PARIS')
+                    )
+                    ->setProcedure(
+                        new ProcedureJudiciaire()
+                            ->setNumeroProcedure('PRO-E2E')
+                            ->setServiceEnqueteur('DPNC')
+                            ->setTelephone('0123456789')
+                    )
+                    ->setCoordonneesRequerant(
+                        new CoordonneesRequerant()
+                            ->setCivilite($civilite)
+                            ->setPrenom($prenom)
+                            ->setNom($nom)
+                            ->setTelephone('0612345678')
+                            ->setCourriel($courriel)
+                    )
+            );
+        }
     }
 }

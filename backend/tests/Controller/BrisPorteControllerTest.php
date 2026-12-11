@@ -4,18 +4,19 @@ namespace MonIndemnisationJustice\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Controller\BrisPorteController;
+use MonIndemnisationJustice\DataFixtures\FDOFixture;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
-use MonIndemnisationJustice\Entity\RapportAuLogement;
-use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
+ * Les déclarations utilisées sont celles, à la référence connue d'avance, que `FDOFixture` charge en environnement de
+ * test.
+ *
  * @internal
  */
 #[CoversClass(BrisPorteController::class)]
@@ -31,408 +32,222 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur, je dois pouvoir remplir le formulaire de test d'éligibilité.
-     *
-     * Variantes :
-     * * Si j'ai déjà rempli le questionnaire, alors je dois être automatiquement renvoyé vers la page suivante
-     * * Si j'ai déjà rempli mon questionnaire ET créé mon compte, alors je dois être automatiquement renvoyé sur la page
-     * "Finaliser la création de votre compte"
+     * ETQ visiteur invité, le lien d'invitation me redirige vers la création de mon compte.
      */
-    #[DataProvider('donneesTesterMonEligibilite')]
-    public function testTesterMonEligibilite(?callable $getTestEligibilite = null, ?string $redirection = null, bool $aRequerant = false): void
+    public function testDemarrerDepuisDeclarationFDORedirigeVersInscription(): void
     {
-        if ($getTestEligibilite) {
-            /** @var TestEligibiliteBrisPorte $testEligibilite */
-            $testEligibilite = $getTestEligibilite($this->em);
-            $this->initializeSession([BrisPorteController::CLEF_SESSION_TEST_ELIGIBILITE => $testEligibilite->id]);
-        }
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
 
-        $this->client->request('GET', '/bris-de-porte/tester-mon-eligibilite');
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
 
-
-        $this->assertTrue($this->client->getResponse()->isSuccessful());
-        $reactArgs = json_decode($this->client->getCrawler()->filter('#react-arguments')->first()->innerText());
-
-        $this->client->request('POST', '/bris-de-porte/tester-mon-eligibilite', [
-            '_token' => $reactArgs->_token,
-            'estIssuAttestation' => 'false',
-            // 'description' => 'Perquisition pendant mon absence, ce matin',
-            'rapportAuLogement' => 'PROPRIETAIRE',
-            'estVise' => 'false',
-            'estHebergeant' => 'false',
-            'aContacteAssurance' => 'false',
-        ]);
-
-        if ($redirection) {
-            $this->assertTrue($this->client->getResponse()->isRedirect($redirection));
-        }
-        $this->em->clear();
-
-        /** @var TestEligibiliteBrisPorte $testEligibilite */
-        $testEligibilite = $this->em->getRepository(TestEligibiliteBrisPorte::class)
-            ->createQueryBuilder('t')
-            ->orderBy('t.dateSoumission', 'DESC')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-        $this->assertNotNull($testEligibilite);
-        $this->assertNotNull($testEligibilite->dateSoumission);
-        $this->assertFalse($testEligibilite->estVise);
-        $this->assertFalse($testEligibilite->estHebergeant);
-        $this->assertEquals(RapportAuLogement::PROPRIETAIRE, $testEligibilite->rapportAuLogement);
-        $this->assertFalse($testEligibilite->aContacteAssurance);
-        if ($aRequerant) {
-            $this->assertInstanceOf(Usager::class, $testEligibilite->usager);
-        } else {
-            $this->assertNull($testEligibilite->usager);
-        }
-
-        $this->assertTrue($testEligibilite->estEligibleExperimentation);
-    }
-
-    public static function donneesTesterMonEligibilite()
-    {
-        return [
-            'sans_test' => [null, '/bris-de-porte/creation-de-compte'],
-            'test_incomplet' => [self::getTestEligibiliteEnXpIncomplet(), '/bris-de-porte/creation-de-compte'],
-            'test_complet' => [self::getTestEligibiliteEnXpComplet(), '/bris-de-porte/finaliser-la-creation', true],
-        ];
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/inscription", 302);
     }
 
     /**
-     * ETQ visiteur invité, le lien affiche directement le formulaire de création d'espace, sans redirection. Seul le
-     * courriel (l'identifiant, en lecture seule) est affiché ; les autres informations de la déclaration ne le sont
-     * pas.
+     * ETQ visiteur, une référence invalide, à l'ancien format (code de 6 caractères) ou au bon format mais inconnue doit
+     * me ramener à l'accueil des bris de porte, quelle que soit la page de l'invitation demandée.
      */
-    public function testDemarrerDepuisInvitationOk(): void
+    #[DataProvider('donneesReferencesInvalides')]
+    public function testDemarrerDepuisDeclarationFDOKoReferenceInvalide(string $reference, string $page): void
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $coordonneesRequerant = $declaration->getCoordonneesRequerant();
+        $this->client->followRedirects();
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}{$page}");
 
-        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}");
+        $this->assertSame('/bris-de-porte', parse_url($this->client->getRequest()->getUri(), PHP_URL_PATH));
+    }
+
+    public static function donneesReferencesInvalides(): \Generator
+    {
+        foreach (['inconnue' => 'NONNON', 'ancien_format' => 'G286QC', 'inconnue_meme_format' => str_repeat('a', 32)] as $cas => $reference) {
+            foreach (['', '/inscription', '/connexion', '/finalisation'] as $page) {
+                yield "{$cas}{$page}" => [$reference, $page];
+            }
+        }
+    }
+
+    /**
+     * ETQ visiteur invité, la page d'inscription affiche le formulaire d'activation : seul le courriel (l'identifiant,
+     * en lecture seule) est affiché ; les autres informations de la déclaration ne le sont pas.
+     */
+    public function testInscriptionDepuisDeclarationFDOOk(): void
+    {
+        $declaration = $this->getDeclaration(FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL);
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}/inscription");
 
         $this->assertResponseIsSuccessful();
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-        $this->assertStringContainsString($declaration->getReference(), $reactArgs['routes']['creerEspace']);
-        $this->assertArrayNotHasKey('inscription', $reactArgs);
-        $this->assertSame($coordonneesRequerant->getCourriel(), $reactArgs['identifiant']);
+        $reactArgs = $this->getReactArgs();
+        $this->assertSame('inscription', $reactArgs['formulaire']);
+        $this->assertNotEmpty($reactArgs['token']);
+        $this->assertSame($declaration->getCoordonneesRequerant()->getCourriel(), $reactArgs['identifiant']);
+        $this->assertEmpty($reactArgs['erreurs']);
+        $this->assertSame("/bris-de-porte/invitation/{$declaration->getReference()}/connexion", $reactArgs['routes']['connexion']);
         $this->assertArrayNotHasKey('nom', $reactArgs);
         $this->assertArrayNotHasKey('prenom', $reactArgs);
         $this->assertArrayNotHasKey('telephone', $reactArgs);
     }
 
-    public function testDemarrerDepuisInvitationKoReferenceInconnue(): void
-    {
-        $this->client->request('GET', '/bris-de-porte/invitation/NONNON');
-
-        $this->assertResponseRedirects('', 302);
-    }
-
     /**
-     * ETQ visiteur, un lien d'invitation à l'ancien format (code de 6 caractères) ne doit plus être accepté.
+     * ETQ visiteur invité, activer mon compte crée le compte avec les informations de la déclaration et le mot de passe
+     * choisi, ainsi que le dossier, puis me redirige vers la page de finalisation, qui reste accessible tant que mon
+     * compte n'est pas activé.
      */
-    public function testDemarrerDepuisInvitationKoAncienFormatDeCode(): void
+    public function testInscriptionDepuisDeclarationFDOActivationOk(): void
     {
-        $this->client->request('GET', '/bris-de-porte/invitation/G286QC');
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
 
-        $this->assertResponseRedirects('/bris-de-porte/', 302);
-    }
+        $this->soumettreActivation($reference, [
+            'motDePasse' => 'P4$sword',
+            'confirmation' => 'P4$sword',
+            'cguOk' => '1',
+        ]);
 
-    /**
-     * ETQ visiteur, un code au bon format mais qui ne correspond à aucune déclaration doit être refusé.
-     */
-    public function testDemarrerDepuisInvitationKoCodeInconnuDeMemeFormat(): void
-    {
-        $this->client->request('GET', '/bris-de-porte/invitation/'.str_repeat('a', 32));
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/finalisation", 302);
 
-        $this->assertResponseRedirects('/bris-de-porte/', 302);
-    }
-
-    /**
-     * ETQ visiteur invité, créer mon espace crée le compte avec les informations de la déclaration (jamais celles du
-     * formulaire, puisqu'il n'y en a pas), et le mot de passe envoyé encodé est bien décodé puis haché.
-     */
-    public function testCreerEspaceJsonOk(): void
-    {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $courriel = $declaration->getCoordonneesRequerant()->getCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
-
-        $this->client->request(
-            'POST',
-            "/bris-de-porte/invitation/{$declaration->getReference()}/creer-espace",
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('P4$sword'),
-                'cguOk' => true,
-            ])
-        );
-
-        $this->assertResponseStatusCodeSame(201);
         $this->em->clear();
         $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
         $this->assertNotNull($usager);
+        $this->assertFalse($usager->estVerifieCourriel());
         $this->assertTrue(self::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($usager, 'P4$sword'));
+        $this->assertSame($usager->getId(), $this->getDeclaration($reference)->getDossier()?->getUsager()->getId());
+
+        // La page de finalisation survit au rafraîchissement...
+        foreach ([1, 2] as $_) {
+            $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+            $this->assertResponseIsSuccessful();
+            $this->assertSelectorTextContains('b', $courriel);
+        }
+
+        // ... et le lien d'invitation y ramène désormais
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/finalisation", 302);
+
+        // Une fois le compte activé, elle n'est plus accessible
+        $this->em->clear();
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]);
+        $usager->setVerifieCourriel();
+        $this->em->flush();
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}", 302);
     }
 
     /**
-     * ETQ visiteur invité, une confirmation de mot de passe différente doit être refusée.
+     * ETQ visiteur invité, une saisie invalide doit ré-afficher le formulaire avec l'erreur associée au bon champ, sans
+     * créer de compte.
      */
-    public function testCreerEspaceJsonKoConfirmationDifferente(): void
+    #[DataProvider('donneesActivationKo')]
+    public function testInscriptionDepuisDeclarationFDOActivationKo(array $donnees, string $champEnErreur, bool $jetonValide = true): void
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
 
-        $this->client->request(
-            'POST',
-            "/bris-de-porte/invitation/{$declaration->getReference()}/creer-espace",
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('Autre1234$'),
-                'cguOk' => true,
-            ])
-        );
+        $this->soumettreActivation($reference, $donnees, $jetonValide);
 
         $this->assertResponseStatusCodeSame(422);
+        $this->assertArrayHasKey($champEnErreur, $this->getReactArgs()['erreurs']);
+        $this->em->clear();
+        $this->assertNull($this->em->getRepository(Usager::class)->findOneBy(['email' => $courriel]));
+    }
+
+    public static function donneesActivationKo(): array
+    {
+        return [
+            'confirmation_differente' => [['motDePasse' => 'P4$sword', 'confirmation' => 'Autre1234$'], 'confirmation'],
+            'mot_de_passe_trop_court' => [['motDePasse' => 'P4$s', 'confirmation' => 'P4$s'], 'motDePasse'],
+            'mot_de_passe_sans_caractere_special' => [['motDePasse' => 'P4ssword', 'confirmation' => 'P4ssword'], 'motDePasse'],
+            'mot_de_passe_vide' => [['motDePasse' => '', 'confirmation' => ''], 'motDePasse'],
+            'jeton_csrf_invalide' => [['motDePasse' => 'P4$sword', 'confirmation' => 'P4$sword'], 'formulaire', false],
+        ];
     }
 
     /**
-     * ETQ visiteur, une référence qui ne correspond à aucune déclaration doit être refusée.
+     * ETQ visiteur invité ayant déjà un compte, la page de connexion me propose de me connecter avec le courriel de la
+     * déclaration, via l'authentificateur du pare-feu requérant.
      */
-    public function testCreerEspaceJsonKoReferenceInconnue(): void
+    public function testConnexionDepuisDeclarationFDOOk(): void
     {
-        $declaration = $this->getDeclarationNonAttribueeAvecCourriel();
-        $token = $this->getTokenCreerEspace($declaration);
+        $declaration = $this->getDeclaration(FDOFixture::REFERENCE_INVITATION_CONNEXION);
+        $reference = $declaration->getReference();
 
-        $this->client->request(
-            'POST',
-            '/bris-de-porte/invitation/'.str_repeat('a', 32).'/creer-espace',
-            [],
-            [],
-            ['HTTP_X-Csrf-Token' => $token, 'CONTENT_TYPE' => 'application/json'],
-            json_encode([
-                'motDePasse' => base64_encode('P4$sword'),
-                'confirmation' => base64_encode('P4$sword'),
-                'cguOk' => true,
-            ])
-        );
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/connexion");
 
-        $this->assertResponseStatusCodeSame(404);
+        $this->assertResponseIsSuccessful();
+        $reactArgs = $this->getReactArgs();
+        $this->assertSame('connexion', $reactArgs['formulaire']);
+        $this->assertNotEmpty($reactArgs['token']);
+        $this->assertSame($declaration->getCoordonneesRequerant()->getCourriel(), $reactArgs['identifiant']);
+        $this->assertSame('/connexion-requerant', $reactArgs['routes']['connexion']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}", $reactArgs['routes']['succes']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}/connexion", $reactArgs['routes']['echec']);
+        $this->assertSame("/bris-de-porte/invitation/{$reference}/inscription", $reactArgs['routes']['inscription']);
     }
 
     /**
-     * ETQ visiteur sans invitation, le courriel saisi est obligatoire : sans lui, la création de compte est refusée.
+     * ETQ visiteur invité ayant déjà un compte, me connecter rattache la déclaration à un nouveau dossier et m'amène
+     * dans mon espace ; un mauvais mot de passe me ramène sur la page de connexion de l'invitation, avec une erreur.
      */
-    public function testCreerCompteSansInvitationCourrielObligatoire(): void
+    public function testConnexionDepuisDeclarationFDOConnexion(): void
     {
-        $testEligibilite = self::getTestEligibiliteEnXpIncomplet()($this->em);
-        $this->initializePreinscription($testEligibilite);
-        $token = $this->getTokenCreationDeCompte();
+        $reference = FDOFixture::REFERENCE_INVITATION_CONNEXION;
+        $courriel = $this->getDeclaration($reference)->getCoordonneesRequerant()->getCourriel();
 
-        $this->client->request('POST', '/bris-de-porte/creer-compte', $this->donneesInscription(''), [], [
-            'HTTP_X-Csrf-Token' => $token,
-        ]);
+        $this->soumettreConnexion($reference, 'motDePasseInv4lide');
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/connexion", 302);
+        $this->client->followRedirect();
+        $this->assertSame('Identifiants invalides', $this->getReactArgs()['erreurs']['formulaire'] ?? null);
+        $this->assertFalse($this->getDeclaration($reference)->estAttribuee());
 
-        $this->assertResponseStatusCodeSame(422);
+        $this->soumettreConnexion($reference, 'P4ssword');
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}", 302);
+        $this->client->followRedirect();
+        $this->assertResponseRedirects('/requerant', 302);
+
+        $this->em->clear();
+        $this->assertSame($courriel, $this->getDeclaration($reference)->getDossier()?->getUsager()->getCourriel());
     }
 
-    protected function getDeclarationNonAttribueeAvecCourriel(): DeclarationFDOBrisPorte
+    protected function getDeclaration(string $reference): DeclarationFDOBrisPorte
     {
-        // Une déclaration de fixture avec des coordonnées requérant (donc un courriel), pas encore attribuée à un dossier
-        $declaration = $this->em->getRepository(DeclarationFDOBrisPorte::class)
-            ->createQueryBuilder('d')
-            ->andWhere('d.coordonneesRequerant IS NOT NULL')
-            ->andWhere('d.brisPorte IS NULL')
-            ->andWhere('d.dateSoumission IS NOT NULL')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
+        $declaration = $this->em->getRepository(DeclarationFDOBrisPorte::class)->findOneBy(['reference' => $reference]);
 
-        $this->assertNotNull($declaration?->getCoordonneesRequerant()?->getCourriel(), 'La déclaration de fixture doit avoir un courriel requérant');
+        $this->assertNotNull($declaration?->getCoordonneesRequerant()?->getCourriel(), "La déclaration {$reference} doit être chargée par FDOFixture");
 
         return $declaration;
     }
 
-    protected function getTokenCreationDeCompte(): string
+    /**
+     * Affiche le formulaire d'inscription (pour obtenir le jeton CSRF), puis le soumet avec les données fournies.
+     */
+    protected function soumettreActivation(string $reference, array $donnees, bool $jetonValide = true): void
     {
-        $this->client->request('GET', '/bris-de-porte/creation-de-compte');
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
+        $url = "/bris-de-porte/invitation/{$reference}/inscription";
+        $this->client->request('GET', $url);
+        $token = $jetonValide ? $this->getReactArgs()['token'] : 'jeton-invalide';
 
-        return $reactArgs['token'];
-    }
-
-    protected function getTokenCreerEspace(DeclarationFDOBrisPorte $declaration): string
-    {
-        $this->client->request('GET', "/bris-de-porte/invitation/{$declaration->getReference()}");
-        $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-
-        return $reactArgs['token'];
+        $this->client->request('POST', $url, ['_token' => $token, ...$donnees]);
     }
 
     /**
-     * @return array<string, mixed>
+     * Affiche le formulaire de connexion, puis soumet à l'authentificateur les données qu'il porte.
      */
-    protected function donneesInscription(string $courriel): array
+    protected function soumettreConnexion(string $reference, string $motDePasse): void
     {
-        return [
-            'cguOk' => true,
-            'civilite' => 'M',
-            'prenom' => 'Rick',
-            'nomNaissance' => 'Hérent',
-            'nom' => 'Hérent',
-            'courriel' => $courriel,
-            'telephone' => '06123456789',
-            'motDePasse' => 'P4ssword',
-            'confirmation' => 'P4ssword',
-        ];
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/connexion");
+        $reactArgs = $this->getReactArgs();
+
+        $this->client->request('POST', $reactArgs['routes']['connexion'], [
+            '_csrf_token' => $reactArgs['token'],
+            '_username' => $reactArgs['identifiant'],
+            '_password' => $motDePasse,
+            '_target_path' => $reactArgs['routes']['succes'],
+            '_failure_path' => $reactArgs['routes']['echec'],
+        ]);
     }
 
-    /**
-     * ETQ visiteur, après avoir rempli le formulaire de test d'éligibilité, si j'ai choisi un département en
-     * expérimentation, je dois être invité à créer mon compte.
-     */
-    #[DataProvider('donneesCreationDeCompte')]
-    public function testCreationDeCompte(?callable $getTestEligibilite = null, ?string $redirection = null): void
+    protected function getReactArgs(): array
     {
-        if ($getTestEligibilite) {
-            /** @var TestEligibiliteBrisPorte $testEligibilite */
-            $testEligibilite = $getTestEligibilite($this->em);
-            $this->initializePreinscription($testEligibilite);
-        }
-
-        $this->client->request('GET', '/bris-de-porte/creation-de-compte');
-
-        if ($redirection) {
-            $this->assertTrue($this->client->getResponse()->isRedirect($redirection));
-        } else {
-            $this->assertTrue($this->client->getResponse()->isSuccessful());
-
-            $reactArgs = json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
-            $this->assertIsArray($reactArgs);
-            $token = $reactArgs['token'];
-            $this->assertNotEmpty($token);
-
-            $this->client->request('POST', '/bris-de-porte/creer-compte', [
-                'cguOk' => true,
-                'civilite' => 'M',
-                'prenom' => 'Rick',
-                'nomNaissance' => 'Hérent',
-                'nom' => 'Hérent',
-                'courriel' => 'rick.herent@courriel.fr',
-                'telephone' => '06123456789',
-                'motDePasse' => 'P4ssword',
-                'confirmation' => 'P4ssword',
-            ], [], [
-                'HTTP_X-Csrf-Token' => $token,
-            ]);
-
-            $this->client->request('GET', '/bris-de-porte/creation-de-compte');
-
-            $this->assertResponseRedirects('/bris-de-porte/finaliser-la-creation', 302, 'À la soumission du formulaire, je dois être redirigé vers la page de finalisation de la création de compte');
-        }
-    }
-
-    public static function donneesCreationDeCompte()
-    {
-        return [
-            'sans_test' => [null, '/bris-de-porte/tester-mon-eligibilite'],
-            'test_incomplet' => [self::getTestEligibiliteEnXpIncomplet()],
-            'test_complet' => [self::getTestEligibiliteEnXpComplet(), '/bris-de-porte/finaliser-la-creation'],
-            // TODO rajouter une erreur opérationnelle
-        ];
-    }
-
-    /**
-     * ETQ visiteur, après avoir rempli le formulaire de test d'éligibilité et créé mon compte, je dois être avisé que,
-     * pour continuer, je dois valider mon adresse en cliquant sur le lien figurant dans le courriel que je viens de
-     * recevoir.
-     */
-    #[DataProvider('donneesFinaliserLaCreation')]
-    public function testFinaliserLaCreation(?callable $getTestEligibilite = null, ?string $redirection = null): void
-    {
-        if ($getTestEligibilite) {
-            /** @var TestEligibiliteBrisPorte $testEligibilite */
-            $testEligibilite = $getTestEligibilite($this->em);
-            $this->initializePreinscription($testEligibilite);
-        }
-
-        $this->client->request('GET', '/bris-de-porte/finaliser-la-creation');
-
-        if ($redirection) {
-            $this->assertTrue($this->client->getResponse()->isRedirect($redirection), "Je dois être redirigé vers la page '{$redirection}'");
-        } else {
-            $this->assertTrue($this->client->getResponse()->isSuccessful(), "Je dois pouvoir consulter la page de finalisation d'inscription");
-        }
-    }
-
-    public static function donneesFinaliserLaCreation(): array
-    {
-        return [
-            'sans_test' => [null, '/bris-de-porte/tester-mon-eligibilite'],
-            'test_incomplet' => [self::getTestEligibiliteEnXpIncomplet(), '/bris-de-porte/creation-de-compte'],
-            'test_complet' => [self::getTestEligibiliteEnXpComplet()],
-        ];
-    }
-
-    protected function initializePreinscription(?TestEligibiliteBrisPorte $testEligibilite = null, ?DeclarationFDOBrisPorte $declarationErreurOperationnelle = null): void
-    {
-        $this->initializeSession([BrisPorteController::CLEF_SESSION_PREINSCRIPTION => [
-            'testEligibilite' => $testEligibilite?->id,
-            'declarationErreurOperationnelle' => $declarationErreurOperationnelle?->getId(),
-            'requerant' => $testEligibilite->usager?->getId(),
-        ]]);
-    }
-
-    protected function initializeSession(array $values = []): void
-    {
-        $session = $this->client->getContainer()->get('session.factory')->createSession();
-        foreach ($values as $key => $value) {
-            $session->set($key, $value);
-        }
-
-        $session->save();
-
-        $domains = array_unique(array_map(fn (Cookie $cookie) => $cookie->getName() === $session->getName() ? $cookie->getDomain() : '', $this->client->getCookieJar()->all())) ?: [''];
-        foreach ($domains as $domain) {
-            $cookie = new Cookie($session->getName(), $session->getId(), null, null, $domain);
-            $this->client->getCookieJar()->set($cookie);
-        }
-    }
-
-    protected static function getTestEligibiliteEnXpComplet(): callable
-    {
-        return function (EntityManagerInterface $em) {
-            $test = TestEligibiliteBrisPorte::fromArray([
-                // 'description' => 'Test complet',
-                'estVise' => true,
-                'usager' => $em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']),
-                'dateSoumission' => new \DateTimeImmutable()->modify('-2 minutes')]);
-
-            $em->persist($test);
-            $em->flush();
-
-            return $test;
-        };
-    }
-
-    protected static function getTestEligibiliteEnXpIncomplet(): callable
-    {
-        return function (EntityManagerInterface $em) {
-            $test = TestEligibiliteBrisPorte::fromArray([
-                // 'description' => 'Test incomplet',
-                'estVise' => true,
-                'dateSoumission' => new \DateTimeImmutable()->modify('-2 minutes')]);
-
-            $em->persist($test);
-            $em->flush();
-
-            return $test;
-        };
+        return json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
     }
 }

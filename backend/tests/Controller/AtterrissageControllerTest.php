@@ -2,7 +2,6 @@
 
 namespace MonIndemnisationJustice\Tests\Controller;
 
-use MonIndemnisationJustice\Controller\AtterrissageController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -16,14 +15,12 @@ class AtterrissageControllerTest extends WebTestCase
     }
 
     /**
-     * ETQ visiteur, si je scanne le QR code je dois atterrir sur une page dédiée qui me renvoie vers la page d'accueil du bris de porte,
-     * avec le drapeau idoine défini en session.
+     * ETQ visiteur, si je scanne le QR code je dois atterrir sur une page dédiée qui me renvoie vers la page d'accueil du bris de porte.
      */
     public function testBrisDePorte(): void
     {
         $this->client->request('GET', '/atterrissage/bris-de-porte');
 
-        $this->assertTrue($this->client->getResponse()->isRedirect('/bris-de-porte/'));
-        $this->assertTrue($this->client->getRequest()->getSession()->has(AtterrissageController::SESSION_KEY));
+        $this->assertTrue($this->client->getResponse()->isRedirect('/bris-de-porte'));
     }
 }

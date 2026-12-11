@@ -28,13 +28,6 @@ class HomeController extends AbstractController
         ]);
     }
 
-    #[Route('/bris-de-porte/', name: 'bris_porte_accueil')]
-    #[Route('/declarer-un-prejudice', name: 'app_category')]
-    public function brisDePorte(): Response
-    {
-        return $this->render('bris-de-porte.html.twig');
-    }
-
     #[Route('/faq', name: 'public_faq')]
     public function faq(): Response
     {

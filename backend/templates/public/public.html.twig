@@ -12,7 +12,7 @@
 
 {% block javascripts %}
     {# Jetons CSRF de la SPA (test d'éligibilité + inscription/connexion), générés une fois pour toutes au premier
-   chargement — même mécanisme que brisPorte/creation_de_compte.html.twig. #}
+   chargement — même mécanisme que brisPorte/demarrer_depuis_declaration_fdo.html.twig. #}
     <script id="react-arguments" type="application/json">
       {{ react|default({})|json_encode()|raw }}
     </script>
