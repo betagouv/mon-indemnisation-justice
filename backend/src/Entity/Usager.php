@@ -109,7 +109,15 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->id;
     }
 
+    /**
+     * @deprecated préférer `getCourriel())`
+     */
     public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function getCourriel(): ?string
     {
         return $this->email;
     }

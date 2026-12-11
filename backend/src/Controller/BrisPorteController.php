@@ -15,6 +15,7 @@ use MonIndemnisationJustice\Security\Oidc\OidcClient;
 use MonIndemnisationJustice\Service\DossierManager;
 use MonIndemnisationJustice\Service\UsagerManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,23 +74,37 @@ class BrisPorteController extends AbstractController
         ValidatorInterface $validator,
         #[Autowire(service: 'oidc_client_france_connect')]
         OidcClient $oidcClientFranceConnect,
+        Security $security,
     ): Response {
         if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
             // TODO compter la tentative pour le rate limiter
             return $this->redirectToRoute('bris_porte_accueil');
         }
 
+        /** @var DeclarationFDOBrisPorte $declaration */
         $declaration = $declarationFDOBrisPorteRepository->findARattacher($reference);
         $courriel = $declaration?->getCoordonneesRequerant()?->getCourriel();
 
-        if (null === $declaration || null === $courriel) {
+        if (null === $declaration || $declaration->estAttribuee() || null === $courriel || !filter_var($courriel, FILTER_VALIDATE_EMAIL)) {
             // TODO compter la tentative pour le rate limiter
             return $this->redirectToRoute('bris_porte_accueil');
         }
 
-        // TODO s'assurer que l'adresse courriel est valide
-        // TODO vérifier qu'un usager et connecté et, si même courriel, on attribue le dossier, sinon page d'accueil espace requérant
-        // TODO vérifier qu'un compte usager avec cette adresse courriel existe et, le cas échéant, rediriger vers la mire de connexion
+        // Si un usager est actuellement connecté
+        if ($security->getUser() instanceof Usager) {
+            /** @var Usager $usager */
+            $usager = $security->getUser();
+            // Si l'adresse courriel ne correspond pas, on renvoie vers la page d'accueil des bris de porte
+            // TODO afficher un message d'erreur le jour où on met en place la vérification du code postal avec rate limiter
+            if ($usager->getCourriel() !== $courriel) {
+                return $this->redirectToRoute('bris_porte_accueil');
+            }
+            // On crée le dossier pour l'usager
+            $dossierManager->creerDepuisDeclaration($declaration, $usager);
+
+            return $this->redirectToRoute('requerant_react');
+
+        }
 
         // Portée en session le temps de l'aller-retour vers FranceConnect : FranceConnectAuthenticator vérifiera que
         // l'identité obtenue correspond à celle de cette déclaration.
@@ -113,7 +128,7 @@ class BrisPorteController extends AbstractController
                     $erreurs['formulaire'] = $violations->get(0)->getMessage();
                 } else {
                     $usagerManager->activer($usager, $activation->motDePasse);
-                    $dossierManager->creerDepuisDeclaration($declaration, $usager);
+
 
                     // Un message éphémère (ne survit pas au refresh) s'affiche pour expliquer que le compte doit être finalisé en cliquant sur le lien d'activation
                     return $this->render(

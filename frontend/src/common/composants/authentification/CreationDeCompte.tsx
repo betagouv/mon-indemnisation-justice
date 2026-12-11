@@ -1,9 +1,14 @@
-import React, { useState } from "react";
+import {
+  MotDePasseInput,
+  type RegleMotDePasse,
+} from "@common/composants/dsfr/champs/MotDePasseInput.tsx";
+import { Alert } from "@codegouvfr/react-dsfr/Alert";
+import { Button } from "@codegouvfr/react-dsfr/Button";
+import { Checkbox } from "@codegouvfr/react-dsfr/Checkbox";
+import { Input } from "@codegouvfr/react-dsfr/Input";
+import React from "react";
 
-export type RegleMotDePasse = {
-  label: string;
-  test: (motDePasse: string) => boolean;
-};
+export type { RegleMotDePasse };
 
 // Règles par défaut (parcours dysfonctionnement). Le parcours bris-de-porte garde volontairement sa
 // propre règle historique (8 caractères minimum, sans caractère spécial) en la passant explicitement
@@ -20,7 +25,9 @@ export function motDePasseValide(
 ): string | undefined {
   const regleEnDefaut = regles.find((regle) => !regle.test(motDePasse));
 
-  return regleEnDefaut ? `Le mot de passe doit contenir au moins ${regleEnDefaut.label}` : undefined;
+  return regleEnDefaut
+    ? `Le mot de passe doit contenir au moins ${regleEnDefaut.label}`
+    : undefined;
 }
 
 type CreationDeCompteProps = {
@@ -52,126 +59,93 @@ export function CreationDeCompte({
   enCours = false,
   regles = REGLES_MOT_DE_PASSE_DEFAUT,
 }: CreationDeCompteProps) {
-  const [motDePasseRevele, setMotDePasseRevele] = useState(false);
-  const [confirmationRevelee, setConfirmationRevelee] = useState(false);
-
   return (
     <>
       {erreur && (
-        <div className="fr-alert fr-alert--error fr-alert--sm fr-mb-2w">
-          <p>{erreur}</p>
-        </div>
+        <Alert
+          severity="error"
+          small
+          description={erreur}
+          className="fr-mb-2w"
+        />
       )}
 
       {identifiant && (
-        <div className="fr-input-group">
-          <label className="fr-label" htmlFor="creation-de-compte-identifiant">
-            Identifiant
-          </label>
-          <input
-            id="creation-de-compte-identifiant"
-            className="fr-input"
-            type="text"
-            value={identifiant}
-            disabled
-            readOnly
-          />
-        </div>
+        <Input
+          label="Identifiant"
+          disabled
+          nativeInputProps={{
+            id: "creation-de-compte-identifiant",
+            type: "text",
+            value: identifiant,
+            readOnly: true,
+          }}
+        />
       )}
 
-      <div className="fr-input-group">
-        <div className="fr-password" data-fr-js-password="true">
-          <label className="fr-label" htmlFor="creation-de-compte-mot-de-passe">
-            Mot de passe
-          </label>
-          <div className="fr-input-wrap">
-            <input
-              name="motDePasse"
-              id="creation-de-compte-mot-de-passe"
-              className="fr-password__input fr-input"
-              type={motDePasseRevele ? "text" : "password"}
-              autoComplete="new-password"
-              value={motDePasse}
-              onChange={(e) => onMotDePasseChange(e.target.value)}
-            />
-          </div>
-          <div className="fr-password__checkbox fr-checkbox-group fr-checkbox-group--sm">
-            <input
-              aria-label="Afficher le mot de passe"
-              id="creation-de-compte-mot-de-passe-toggle"
-              type="checkbox"
-              checked={motDePasseRevele}
-              onChange={() => setMotDePasseRevele(!motDePasseRevele)}
-            />
-            <label className="fr-password__checkbox fr-label" htmlFor="creation-de-compte-mot-de-passe-toggle">
-              {motDePasseRevele ? "Masquer" : "Afficher"}
-            </label>
-          </div>
-        </div>
-        <div className="fr-messages-group">
-          <p className="fr-message">Votre mot de passe doit contenir :</p>
-          {regles.map((regle) => (
-            <p key={regle.label} className="fr-message fr-message--info">
-              {regle.label}
-            </p>
-          ))}
-        </div>
-      </div>
+      <MotDePasseInput
+        label="Mot de passe"
+        regles={regles}
+        nativeInputProps={{
+          id: "creation-de-compte-mot-de-passe",
+          name: "motDePasse",
+          autoComplete: "new-password",
+          value: motDePasse,
+          onChange: (e) => onMotDePasseChange(e.target.value),
+        }}
+      />
 
-      <div className="fr-input-group">
-        <div className="fr-password" data-fr-js-password="true">
-          <label className="fr-label" htmlFor="creation-de-compte-confirmation">
-            Confirmation du mot de passe
-          </label>
-          <div className="fr-input-wrap">
-            <input
-              name="confirmation"
-              id="creation-de-compte-confirmation"
-              className="fr-password__input fr-input"
-              type={confirmationRevelee ? "text" : "password"}
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(e) => onConfirmationChange(e.target.value)}
-            />
-          </div>
-          <div className="fr-password__checkbox fr-checkbox-group fr-checkbox-group--sm">
-            <input
-              aria-label="Afficher la confirmation du mot de passe"
-              id="creation-de-compte-confirmation-toggle"
-              type="checkbox"
-              checked={confirmationRevelee}
-              onChange={() => setConfirmationRevelee(!confirmationRevelee)}
-            />
-            <label className="fr-password__checkbox fr-label" htmlFor="creation-de-compte-confirmation-toggle">
-              {confirmationRevelee ? "Masquer" : "Afficher"}
-            </label>
-          </div>
-        </div>
-      </div>
+      <MotDePasseInput
+        label="Confirmation du mot de passe"
+        // Signalée dès la saisie, mais seulement une fois la confirmation commencée
+        erreur={
+          confirmation !== "" && confirmation !== motDePasse
+            ? "Les deux mots de passe doivent être identiques"
+            : undefined
+        }
+        nativeInputProps={{
+          id: "creation-de-compte-confirmation",
+          name: "confirmation",
+          autoComplete: "new-password",
+          value: confirmation,
+          onChange: (e) => onConfirmationChange(e.target.value),
+        }}
+      />
 
-      <div className="fr-fieldset fr-my-2w">
-        <div className="fr-fieldset__content">
-          <div className="fr-checkbox-group">
-            <input
-              type="checkbox"
-              id="creation-de-compte-cgu-ok"
-              name="cguOk"
-              checked={cguOk}
-              onChange={(e) => onCguOkChange(e.target.checked)}
-            />
-            <label className="fr-label" htmlFor="creation-de-compte-cgu-ok">
-              J'atteste avoir pris connaissances des&nbsp;
-              <a className="fr-link" href={cguUrl} target="_blank" rel="noreferrer">
-                Conditions générales d'utilisation
-              </a>
-            </label>
-          </div>
-        </div>
-      </div>
+      <Checkbox
+        className="fr-my-2w"
+        options={[
+          {
+            label: (
+              <>
+                J'atteste avoir pris connaissances des&nbsp;
+                <a
+                  className="fr-link"
+                  href={cguUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Conditions générales d'utilisation
+                </a>
+              </>
+            ),
+            nativeInputProps: {
+              id: "creation-de-compte-cgu-ok",
+              name: "cguOk",
+              checked: cguOk,
+              onChange: (e) => onCguOkChange(e.target.checked),
+            },
+          },
+        ]}
+      />
 
-      <button className="fr-btn" type="submit" disabled={enCours} style={{ width: "100%", justifyContent: "center" }}>
+      <Button
+        type="submit"
+        disabled={enCours}
+        style={{ width: "100%", justifyContent: "center" }}
+      >
         {enCours ? "Création en cours" : libelleSubmit}
-      </button>
+      </Button>
     </>
   );
 }
