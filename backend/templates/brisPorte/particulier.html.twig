@@ -21,6 +21,28 @@
             padding: 1.5rem 2rem;
             border: 1px solid var(--border-default-blue-france);
         }
+
+        /* .fr-fieldset et .fr-btn redéfinissent `display`, ce qui neutraliserait l'attribut `hidden` */
+        #situations-votre-panel [hidden] {
+            display: none !important;
+        }
+        /* Icône du titre centrée verticalement dans le padding gauche */
+        .situation__titre {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .situation__titre::before {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-label-blue-ecume);
+        }
+
+        .situation__retour {
+            text-align: right;
+        }
     </style>
 {% endblock stylesheets %}
 
@@ -62,14 +84,15 @@
 
                     </ul>
                     <div id="situations-votre-panel" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="situations-votre" tabindex="0">
+                        <p>
+                            Vous souhaitez déposer une demande d’indemnisation ? Quelle est votre situation parmi les cas suivants ?
+                        </p>
 
-                        <fieldset class="fr-fieldset" id="storybook-form" aria-labelledby="storybook-form-legend storybook-form-messages">
-                          <legend class="fr-fieldset__legend--regular fr-fieldset__legend" id="storybook-form-legend">
-                              Vous souhaitez déposer une demande d’indemnisation ? Quelle est votre situation parmi les cas suivants ?
-                          </legend>
+                        <fieldset class="fr-fieldset" id="situations-liste" aria-labelledby="storybook-form-messages">
+
                           <div class="fr-fieldset__element">
                             <div class="fr-radio-group">
-                              <input type="radio" id="radio-1" name="radios-group-name-0">
+                              <input type="radio" id="radio-1" name="situation" value="1" autocomplete="off">
                               <label class="fr-label" for="radio-1">
                                   Vous avez reçu un mail d’invitation à la suite de la déclaration des forces de l’ordre
                               </label>
@@ -77,7 +100,7 @@
                           </div>
                           <div class="fr-fieldset__element">
                             <div class="fr-radio-group">
-                              <input type="radio" id="radio-2" name="radios-group-name-0">
+                              <input type="radio" id="radio-2" name="situation" value="2" autocomplete="off">
                               <label class="fr-label" for="radio-2">
                                   Vous avez reçu un avis d’intervention à la suite d’une opération des forces de l’ordre
                               </label>
@@ -85,7 +108,7 @@
                           </div>
                           <div class="fr-fieldset__element">
                             <div class="fr-radio-group">
-                              <input type="radio" id="radio-3" name="radios-group-name-0">
+                              <input type="radio" id="radio-3" name="situation" value="3" autocomplete="off">
                               <label class="fr-label" for="radio-3">
                                   Vous n’avez pas reçu d’attestation ni d’avis d’intervention des forces de l’ordre
                               </label>
@@ -94,6 +117,67 @@
                           <div class="fr-messages-group" id="storybook-form-messages" aria-live="polite">
                           </div>
                         </fieldset>
+
+                        {# Situation 1 #}
+                        <div class="situation" id="situation-1" tabindex="-1" hidden>
+                            <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                                <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                    <strong>Vous avez reçu un email d’invitation à la suite de la déclaration des forces de l’ordre</strong>
+                                </div>
+                                <div class="fr-col-3 situation__retour">
+                                    <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                        Retour à la liste
+                                    </button>
+                                </div>
+                            </div>
+
+                            <p>
+                                Les forces de l’ordre ont déjà déclaré le bris de porte au ministère de la Justice et initié votre dossier.  Accédez à notre service <b>via le lien d’invitation</b> et complétez votre dossier en joignant les pièces demandées pour l’instruction de votre dossier.
+                            </p>
+
+                            <p>
+                                <b>Attention :</b> Attendez le lien des forces de l’ordre pour créer votre compte. Pensez à vérifier vos courriers indésirables (spams).
+                            </p>
+
+                        </div>
+
+                        {# Situation 2 #}
+                        <div class="situation" id="situation-2" tabindex="-1" hidden>
+
+                            <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                                <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                    <strong>Vous avez reçu un avis d’intervention à la suite d’une opération des forces de l’ordre</strong>
+                                </div>
+                                <div class="fr-col-3 situation__retour">
+                                    <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                        Retour à la liste
+                                    </button>
+                                </div>
+                            </div>
+
+                            <p>
+                                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean euismod laoreet facilisis. Maecenas sagittis sagittis dolor quis venenatis. Phasellus pretium felis hendrerit, pharetra leo id, faucibus erat. In et aliquam lectus, sed iaculis leo. In non gravida nulla, ut pellentesque libero. Aenean rutrum orci dolor. Cras velit tellus, porta vel est eget, pretium aliquam nisl. Vivamus a ultricies augue. Aliquam non venenatis elit, ac tincidunt justo. Proin et purus nec nisi interdum facilisis.
+                            </p>
+                        </div>
+
+                        {# Situation 3 #}
+                        <div class="situation" id="situation-3" tabindex="-1" hidden>
+
+                            <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                                <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                    <strong>Vous n’avez pas reçu d’attestation ni d’avis d’intervention des forces de l’ordre</strong>
+                                </div>
+                                <div class="fr-col-3 situation__retour">
+                                    <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                        Retour à la liste
+                                    </button>
+                                </div>
+                            </div>
+
+                            <p>
+                                 Orci varius natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Pellentesque sed placerat diam, vel ornare augue. Nunc vel commodo nisi. Mauris convallis at tortor quis commodo. Integer eleifend congue vestibulum. Sed vestibulum risus suscipit faucibus bibendum. Mauris eget turpis faucibus, commodo lectus sit amet, pretium enim. Cras malesuada neque ut diam aliquam rutrum. In vulputate molestie lacinia. Sed ut scelerisque orci. Duis ex ex, tincidunt vitae velit vel, ultrices ultrices tortor. Sed eu risus lacinia, viverra odio vitae, fringilla dolor. Sed dictum nibh ex, et aliquet dolor maximus feugiat. Cras gravida sed tortor sit amet pretium. Sed et arcu gravida, venenatis lacus vel, egestas sapien.
+                            </p>
+                        </div>
 
                         <div class="fr-callout fr-callout-light">
 
@@ -175,3 +259,62 @@
 
 
 {% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script nonce="{{ csp_nonce('mij-script') }}">
+        // Version ES5 pour assurer la compatibilité IE11 et s'aligner avec le DSFR.
+        (function () {
+            var liste = document.getElementById('situations-liste');
+            if (!liste) {
+                return;
+            }
+            var radios = liste.querySelectorAll('input[name="situation"]');
+            var situations = document.querySelectorAll('.situation');
+            var boutonsRetour = document.querySelectorAll('[data-retour-liste]');
+            var i;
+
+            function afficher(valeur) {
+                liste.hidden = !!valeur;
+                for (var j = 0; j < situations.length; j++) {
+                    situations[j].hidden = situations[j].id !== 'situation-' + valeur;
+                }
+            }
+
+            for (i = 0; i < radios.length; i++) {
+                radios[i].addEventListener('change', function (e) {
+                    afficher(e.target.value);
+                    // La liste étant masquée, on déplace le focus sur la situation affichée
+                    document.getElementById('situation-' + e.target.value).focus();
+                });
+            }
+
+            for (i = 0; i < boutonsRetour.length; i++) {
+                boutonsRetour[i].hidden = false;
+                boutonsRetour[i].addEventListener('click', function () {
+                    var coche = liste.querySelector('input[name="situation"]:checked');
+                    afficher(null);
+                    if (coche) {
+                        coche.checked = false;
+                        coche.focus();
+                    }
+                });
+            }
+
+            function reinitialiser() {
+                for (var k = 0; k < radios.length; k++) {
+                    radios[k].checked = false;
+                }
+                afficher(null);
+            }
+
+            reinitialiser();
+            // Retour arrière / avant : la page peut être restaurée depuis le cache (bfcache) avec son état
+            window.addEventListener('pageshow', function (e) {
+                if (e.persisted) {
+                    reinitialiser();
+                }
+            });
+        })();
+    </script>
+{% endblock javascripts %}
