@@ -8,7 +8,7 @@ import {choisirIdentiteFranceConnect} from "~helpers";
  * Les références d'invitation sont celles de la fixture `FDOFixture` (environnement de test uniquement) : chaque
  * déclaration étant consommée par l'activation du compte, rejouer ces tests nécessite de recharger les fixtures.
  */
-const REFERENCE_ACTIVATION_COURRIEL = "e2e00000000000000000000000000001";
+// `e2e00000000000000000000000000001` (activation par courriel et mot de passe) : cf. `depot-dossier.e2e.test.ts`
 const REFERENCE_ACTIVATION_FRANCE_CONNECT = "e2e00000000000000000000000000002";
 const REFERENCE_FRANCE_CONNECT_MAUVAIS_COURRIEL = "e2e00000000000000000000000000003";
 const REFERENCE_CONNEXION = "e2e00000000000000000000000000004";
@@ -53,31 +53,6 @@ test.describe("démarrage depuis une déclaration FDO", () => {
         await expect(page).toHaveURL(urlInvitation(REFERENCE_AIGUILLAGE_CONNEXION, "connexion"));
         await expect(page.getByRole("heading", {name: "Me connecter à mon compte"})).toBeVisible();
         await expect(page.getByRole("link", {name: "Je n'ai pas de compte"})).toHaveCount(0);
-    });
-
-    test("activation par courriel et mot de passe", async ({page}) => {
-        await ouvrirInvitation(page, REFERENCE_ACTIVATION_COURRIEL);
-
-        // L'identifiant est le courriel saisi par l'agent dans la déclaration
-        await expect(page.getByLabel("Identifiant")).toHaveValue("isabelle.nvitee@courriel.fr");
-
-        await page.getByLabel("Mot de passe", {exact: true}).fill("P4ssword$");
-        await page.getByLabel("Confirmation du mot de passe", {exact: true}).fill("P4ssword$");
-        // Le libellé contient un lien vers les CGU : on coche la case elle-même plutôt que de cliquer sur le libellé
-        await page.getByRole("checkbox", {name: /Conditions générales d'utilisation/}).check({force: true});
-        await page.getByRole("button", {name: "Activer mon compte"}).click();
-
-        await expect(page).toHaveURL(urlInvitation(REFERENCE_ACTIVATION_COURRIEL, "finalisation"));
-        await expect(page.getByText("nous vous invitons à cliquer sur le lien qui vous a été envoyé")).toBeVisible();
-        await expect(page.locator("b", {hasText: "isabelle.nvitee@courriel.fr"})).toBeVisible();
-
-        // Le message survit au rafraîchissement tant que le compte n'est pas activé...
-        await page.reload();
-        await expect(page.getByText("nous vous invitons à cliquer sur le lien qui vous a été envoyé")).toBeVisible();
-
-        // ... alors que le lien d'invitation, désormais utilisé, est introuvable
-        const reponse = await page.goto(urlInvitation(REFERENCE_ACTIVATION_COURRIEL));
-        expect(reponse?.status()).toBe(404);
     });
 
     test("connexion avec un compte existant", async ({page}) => {

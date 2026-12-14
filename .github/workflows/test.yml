@@ -434,11 +434,6 @@ jobs:
           php-version: '8.5'
           extensions: 'zip, intl, calendar gd, pdo, pdo_pgsql, pgsql, uri'
 
-      - name: Install Symfony CLI
-        run: |
-          curl -1sLf 'https://dl.cloudsmith.io/public/symfony/stable/setup.deb.sh' | sudo -E bash
-          sudo apt install symfony-cli
-
       - name: Cache composer dependencies
         id: cache-composer
         uses: actions/cache@v6

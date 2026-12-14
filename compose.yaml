@@ -367,6 +367,7 @@ services:
     command: npx playwright test --ui-port=8080 --ui-host=0.0.0.0 --project firefox
     environment:
       APP_BASE_URL: "https://mon-indemnisation.justice.gouv.test"
+      MAILPIT_URL: "http://mailpit:8025"
     volumes:
       - ./end2end/tests:/app/tests
       - ./end2end/helpers:/app/helpers
