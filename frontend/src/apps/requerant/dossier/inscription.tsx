@@ -16,7 +16,6 @@ if (root) {
         identifiant={args.identifiant}
         cguUrl={args.routes.cgu}
         erreurs={args.erreurs}
-        urlConnexion={args.routes.connexion}
       />
     </React.StrictMode>,
   );

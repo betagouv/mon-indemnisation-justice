@@ -3,7 +3,6 @@ import {
   motDePasseValide,
   RegleMotDePasse,
 } from "@common/composants/authentification/CreationDeCompte.tsx";
-import { Button } from "@codegouvfr/react-dsfr/Button";
 import React, { useState } from "react";
 
 // Règle historique du parcours bris-de-porte (8 caractères minimum) — volontairement différente de
@@ -25,8 +24,6 @@ type CreationCompteBrisPorteFormProps = {
   identifiant: string;
   cguUrl: string;
   erreurs?: ErreursActivationCompte;
-  /** Page de connexion depuis l'invitation, pour un requérant ayant déjà un compte */
-  urlConnexion: string;
 };
 
 /**
@@ -41,7 +38,6 @@ export const CreationCompteBrisPorteForm = ({
   identifiant,
   cguUrl,
   erreurs = {},
-  urlConnexion,
 }: CreationCompteBrisPorteFormProps) => {
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -84,33 +80,22 @@ export const CreationCompteBrisPorteForm = ({
   };
 
   return (
-    <>
-      <form method="post" noValidate onSubmit={onSubmit}>
-        <input type="hidden" name="_token" value={token} />
-        <CreationDeCompte
-          identifiant={identifiant}
-          motDePasse={motDePasse}
-          confirmation={confirmation}
-          cguOk={cguOk}
-          cguUrl={cguUrl}
-          onMotDePasseChange={setMotDePasse}
-          onConfirmationChange={setConfirmation}
-          onCguOkChange={setCguOk}
-          erreur={erreur}
-          libelleSubmit="Activer mon compte"
-          enCours={envoiEnCours}
-          regles={reglesMotDePasseBrisPorte}
-        />
-      </form>
-
-      <Button
-        priority="secondary"
-        className="fr-mt-2w"
-        style={{ width: "100%", justifyContent: "center" }}
-        linkProps={{ href: urlConnexion }}
-      >
-        J'ai déjà un compte
-      </Button>
-    </>
+    <form method="post" noValidate onSubmit={onSubmit}>
+      <input type="hidden" name="_token" value={token} />
+      <CreationDeCompte
+        identifiant={identifiant}
+        motDePasse={motDePasse}
+        confirmation={confirmation}
+        cguOk={cguOk}
+        cguUrl={cguUrl}
+        onMotDePasseChange={setMotDePasse}
+        onConfirmationChange={setConfirmation}
+        onCguOkChange={setCguOk}
+        erreur={erreur}
+        libelleSubmit="Activer mon compte"
+        enCours={envoiEnCours}
+        regles={reglesMotDePasseBrisPorte}
+      />
+    </form>
   );
 };

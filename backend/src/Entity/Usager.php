@@ -8,17 +8,14 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 use MonIndemnisationJustice\Repository\UsagerRepository;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UsagerRepository::class)]
 #[ORM\Table(name: 'usagers')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_SUB', fields: ['sub'])]
 #[ORM\HasLifecycleCallbacks]
-#[UniqueEntity(fields: ['email'], message: 'Cette adresse courriel est déjà utilisée')]
 #[\AllowDynamicProperties]
 class Usager implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -39,8 +36,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
     protected bool $estVerifieCourriel = false;
 
     #[ORM\Column(length: 180)]
-    #[Assert\NotBlank(message: 'L\'adresse courriel est obligatoire')]
-    #[Assert\Email(message: "L'adresse courriel n'est pas valide")]
     protected ?string $email = null;
 
     /**

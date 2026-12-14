@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {connexionAgent, getTitre} from "../../helpers";
+import {connexionAgent, getTitre} from "~helpers";
 
 test("lister dossier à instruire", async ({browser}) => {
     // Démarrer une session incognito pour éviter les effets de bord des sessions en cookie

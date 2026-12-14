@@ -44,16 +44,40 @@ class BrisPorteControllerTest extends WebTestCase
     }
 
     /**
+     * ETQ visiteur invité ayant déjà un compte avec le courriel de la déclaration, le lien d'invitation me redirige vers
+     * la connexion.
+     */
+    public function testDemarrerRedirigeVersConnexion(): void
+    {
+        $reference = FDOFixture::REFERENCE_INVITATION_CONNEXION;
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
+
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/connexion", 302);
+    }
+
+    /**
+     * ETQ visiteur invité sans compte, la page de connexion me renvoie vers la création de mon compte.
+     */
+    public function testConnexionSansCompte(): void
+    {
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/connexion");
+
+        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/inscription", 302);
+    }
+
+    /**
      * ETQ visiteur, une référence invalide, à l'ancien format (code de 6 caractères) ou au bon format mais inconnue doit
-     * me ramener à l'accueil des bris de porte, quelle que soit la page de l'invitation demandée.
+     * aboutir à une 404, quelle que soit la page de l'invitation demandée.
      */
     #[DataProvider('donneesReferencesInvalides')]
     public function testDemarrerKoReferenceInvalide(string $reference, string $page): void
     {
-        $this->client->followRedirects();
         $this->client->request('GET', "/bris-de-porte/invitation/{$reference}{$page}");
 
-        $this->assertSame('/bris-de-porte', parse_url($this->client->getRequest()->getUri(), PHP_URL_PATH));
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public static function donneesReferencesInvalides(): \Generator
@@ -82,10 +106,24 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertNotEmpty($reactArgs['token']);
         $this->assertSame($declaration->getCoordonneesRequerant()->getCourriel(), $reactArgs['identifiant']);
         $this->assertEmpty($reactArgs['erreurs']);
-        $this->assertSame("/bris-de-porte/invitation/{$declaration->getReference()}/connexion", $reactArgs['routes']['connexion']);
         $this->assertArrayNotHasKey('nom', $reactArgs);
         $this->assertArrayNotHasKey('prenom', $reactArgs);
         $this->assertArrayNotHasKey('telephone', $reactArgs);
+    }
+
+    /**
+     * ETQ visiteur invité ayant déjà un compte avec le courriel de la déclaration, la page d'inscription me renvoie vers
+     * la connexion, y compris à la soumission du formulaire.
+     */
+    public function testInscriptionCompteExistant(): void
+    {
+        $reference = FDOFixture::REFERENCE_INVITATION_CONNEXION;
+
+        foreach (['GET', 'POST'] as $methode) {
+            $this->client->request($methode, "/bris-de-porte/invitation/{$reference}/inscription");
+
+            $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/connexion", 302);
+        }
     }
 
     /**
@@ -120,9 +158,11 @@ class BrisPorteControllerTest extends WebTestCase
             $this->assertSelectorTextContains('b', $courriel);
         }
 
-        // ... et le lien d'invitation y ramène désormais
-        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}");
-        $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}/finalisation", 302);
+        // ... alors que les autres pages de l'invitation, désormais utilisée, sont introuvables
+        foreach (['', '/inscription', '/connexion'] as $page) {
+            $this->client->request('GET', "/bris-de-porte/invitation/{$reference}{$page}");
+            $this->assertResponseStatusCodeSame(404);
+        }
 
         // Une fois le compte activé, elle n'est plus accessible
         $this->em->clear();
@@ -131,6 +171,18 @@ class BrisPorteControllerTest extends WebTestCase
         $this->em->flush();
 
         $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+        $this->assertResponseRedirects('/connexion', 302);
+    }
+
+    /**
+     * ETQ visiteur invité, la page de finalisation d'une invitation pas encore utilisée me renvoie vers l'invitation.
+     */
+    public function testFinalisationInvitationNonUtilisee(): void
+    {
+        $reference = FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL;
+
+        $this->client->request('GET', "/bris-de-porte/invitation/{$reference}/finalisation");
+
         $this->assertResponseRedirects("/bris-de-porte/invitation/{$reference}", 302);
     }
 
@@ -183,7 +235,6 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertSame('/connexion-requerant', $reactArgs['routes']['authentification']);
         $this->assertSame("/bris-de-porte/invitation/{$reference}", $reactArgs['routes']['succes']);
         $this->assertSame("/bris-de-porte/invitation/{$reference}/connexion", $reactArgs['routes']['echec']);
-        $this->assertSame("/bris-de-porte/invitation/{$reference}/inscription", $reactArgs['routes']['inscription']);
     }
 
     /**
