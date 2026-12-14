@@ -39,8 +39,7 @@ class BrisPorteController extends AbstractController
     #[Route('', name: 'bris_porte_accueil')]
     public function accueil(): Response
     {
-        // return $this->redirectToRoute('bris_porte_accueil_particulier');
-        return $this->render('brisPorte/accueil.html.twig');
+        return $this->redirectToRoute('bris_porte_accueil_particulier');
     }
 
     #[Route('/particulier', name: 'bris_porte_accueil_particulier')]
@@ -49,16 +48,16 @@ class BrisPorteController extends AbstractController
         return $this->render('brisPorte/particulier.html.twig');
     }
 
-    #[Route('/particulier', name: 'bris_porte_accueil_entreprise')]
+    #[Route('/entreprise', name: 'bris_porte_accueil_entreprise')]
     public function accueilEntreprise(): Response
     {
-        return $this->render('brisPorte/particulier.html.twig');
+        return $this->render('brisPorte/entreprise.html.twig');
     }
 
-    #[Route('/particulier', name: 'bris_porte_accueil_avocat')]
+    #[Route('/avocat', name: 'bris_porte_accueil_avocat')]
     public function accueilAvocat(): Response
     {
-        return $this->render('brisPorte/particulier.html.twig');
+        return $this->render('brisPorte/avocat.html.twig');
     }
 
     #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]

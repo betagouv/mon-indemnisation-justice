@@ -57,7 +57,7 @@ class HomeControllerTest extends PrejudiceControllerTestCase
 
         $lien = $crawler->selectLink('Un bris de porte')->link();
 
-        $this->assertSame('/bris-de-porte', parse_url($lien->getUri(), PHP_URL_PATH));
+        $this->assertSame('/bris-de-porte/particulier', parse_url($lien->getUri(), PHP_URL_PATH));
     }
 
     public static function prejudicesActifs(): array
@@ -110,7 +110,6 @@ class HomeControllerTest extends PrejudiceControllerTestCase
     {
         $this->client->request('GET', '/bris-de-porte');
 
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h3', 'Comment utiliser notre service en ligne ?');
+        $this->assertResponseRedirects('/bris-de-porte/particulier');
     }
 }

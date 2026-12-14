@@ -13,7 +13,7 @@ test("le choix du profil puis du motif bris de porte mène à la page bris de po
 
     await page.getByRole("link", {name: "Un bris de porte"}).click();
 
-    await expect(page).toHaveURL("/bris-de-porte?profil=particulier");
+    await expect(page).toHaveURL("/bris-de-porte/particulier");
     await expect(
         page.getByRole("heading", {name: "Comment utiliser notre service en ligne ?"}),
     ).toBeVisible();
