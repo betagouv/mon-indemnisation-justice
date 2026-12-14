@@ -26,7 +26,6 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\HttpUtils;
-use Symfony\Component\Uid\Uuid;
 
 class FranceConnectAuthenticator extends AbstractAuthenticator
 {
@@ -182,7 +181,7 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
         }
 
         try {
-            list($class, $id) = $contexte;
+            ['class' => $class, 'id' => $id] = $contexte;
 
             return $this->em->getRepository($class)->find($id);
         } catch (\Throwable $e) {
@@ -190,16 +189,14 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
                 'class' => $class,
                 'id' => $id,
             ]);
-        } finally {
-            $request->getSession()->remove(self::SESSION_CONTEXTE_ORIGINE);
         }
 
         return null;
     }
 
-    protected function chargerDeclarationOrigine(string $identifiant): ?DeclarationFDOBrisPorte
+    protected function nettoyerContexteOrigine(Request $request): void
     {
-        return Uuid::isValid($identifiant) ? $this->em->getRepository(DeclarationFDOBrisPorte::class)->find(Uuid::fromString($identifiant)) : null;
+        $request->getSession()->remove(self::SESSION_CONTEXTE_ORIGINE);
     }
 
     public function getUrlDeconnexion(Request $request): ?string
@@ -216,7 +213,7 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        $request->getSession()->remove(self::SESSION_CONTEXTE_ORIGINE);
+        $this->nettoyerContexteOrigine($request);
 
         return new RedirectResponse($this->urlGenerator->generate($this->loginSuccessRoute));
     }
@@ -226,6 +223,7 @@ class FranceConnectAuthenticator extends AbstractAuthenticator
         $request->getSession()->getFlashBag()->add('erreur_identification', $exception->getMessage());
 
         $declaration = $this->lireContexteOrigine($request);
+        $this->nettoyerContexteOrigine($request);
 
         if (null !== ($reference = $declaration?->getReference())) {
             return new RedirectResponse($this->urlGenerator->generate('bris_porte_invitation', ['reference' => $reference]));

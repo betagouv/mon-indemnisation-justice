@@ -1,6 +1,6 @@
 import {expect, test} from "@playwright/test";
 import {Page} from "playwright-core";
-import {choisirIdentiteFranceConnect} from "../../helpers";
+import {choisirIdentiteFranceConnect} from "~helpers";
 
 /**
  * Démarrage d'un requérant invité suite à une déclaration de bris de porte par les forces de l'ordre.
@@ -12,6 +12,8 @@ const REFERENCE_ACTIVATION_COURRIEL = "e2e00000000000000000000000000001";
 const REFERENCE_ACTIVATION_FRANCE_CONNECT = "e2e00000000000000000000000000002";
 const REFERENCE_FRANCE_CONNECT_MAUVAIS_COURRIEL = "e2e00000000000000000000000000003";
 const REFERENCE_CONNEXION = "e2e00000000000000000000000000004";
+// Jamais consommée : aiguillage vers la connexion uniquement, sans s'y connecter
+const REFERENCE_AIGUILLAGE_CONNEXION = "e2e00000000000000000000000000005";
 
 const urlInvitation = (reference: string, page: string = "") =>
     `/bris-de-porte/invitation/${reference}${page ? `/${page}` : ""}`;
@@ -31,22 +33,26 @@ const cliquerFranceConnect = async (page: Page): Promise<void> => {
 };
 
 test.describe("démarrage depuis une déclaration FDO", () => {
-    test("référence inconnue : retour à l'accueil bris de porte", async ({page}) => {
-        await page.goto(urlInvitation("00000000000000000000000000000000"));
+    test("référence inconnue : 404", async ({page}) => {
+        const reponse = await page.goto(urlInvitation("00000000000000000000000000000000"));
 
-        await expect(page).toHaveURL("/bris-de-porte");
+        expect(reponse?.status()).toBe(404);
     });
 
-    test("navigation entre inscription et connexion", async ({page}) => {
-        await ouvrirInvitation(page, REFERENCE_CONNEXION);
+    test("aiguillage entre inscription et connexion selon l'existence d'un compte", async ({page}) => {
+        // Sans compte avec le courriel de la déclaration : inscription, sans proposition de connexion...
+        await ouvrirInvitation(page, REFERENCE_FRANCE_CONNECT_MAUVAIS_COURRIEL);
+        await expect(page.getByRole("link", {name: "J'ai déjà un compte"})).toHaveCount(0);
 
-        await page.getByRole("link", {name: "J'ai déjà un compte"}).click();
-        await expect(page).toHaveURL(urlInvitation(REFERENCE_CONNEXION, "connexion"));
+        // ... y compris en demandant directement la page de connexion
+        await page.goto(urlInvitation(REFERENCE_FRANCE_CONNECT_MAUVAIS_COURRIEL, "connexion"));
+        await expect(page).toHaveURL(urlInvitation(REFERENCE_FRANCE_CONNECT_MAUVAIS_COURRIEL, "inscription"));
+
+        // Avec un compte : connexion, sans proposition d'inscription
+        await page.goto(urlInvitation(REFERENCE_AIGUILLAGE_CONNEXION));
+        await expect(page).toHaveURL(urlInvitation(REFERENCE_AIGUILLAGE_CONNEXION, "connexion"));
         await expect(page.getByRole("heading", {name: "Me connecter à mon compte"})).toBeVisible();
-
-        await page.getByRole("link", {name: "Je n'ai pas de compte"}).click();
-        await expect(page).toHaveURL(urlInvitation(REFERENCE_CONNEXION, "inscription"));
-        await expect(page.getByRole("heading", {name: "Activer mon compte"})).toBeVisible();
+        await expect(page.getByRole("link", {name: "Je n'ai pas de compte"})).toHaveCount(0);
     });
 
     test("activation par courriel et mot de passe", async ({page}) => {
@@ -69,9 +75,9 @@ test.describe("démarrage depuis une déclaration FDO", () => {
         await page.reload();
         await expect(page.getByText("nous vous invitons à cliquer sur le lien qui vous a été envoyé")).toBeVisible();
 
-        // ... et le lien d'invitation y ramène
-        await page.goto(urlInvitation(REFERENCE_ACTIVATION_COURRIEL));
-        await expect(page).toHaveURL(urlInvitation(REFERENCE_ACTIVATION_COURRIEL, "finalisation"));
+        // ... alors que le lien d'invitation, désormais utilisé, est introuvable
+        const reponse = await page.goto(urlInvitation(REFERENCE_ACTIVATION_COURRIEL));
+        expect(reponse?.status()).toBe(404);
     });
 
     test("connexion avec un compte existant", async ({page}) => {

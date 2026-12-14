@@ -9,22 +9,23 @@ use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
 use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Forms\ActivationCompteBrisPorteType;
-use MonIndemnisationJustice\Repository\DeclarationFDOBrisPorteRepository;
+use MonIndemnisationJustice\Repository\UsagerRepository;
 use MonIndemnisationJustice\Security\Authenticator\FranceConnectAuthenticator;
 use MonIndemnisationJustice\Security\Oidc\OidcClient;
 use MonIndemnisationJustice\Service\DossierManager;
 use MonIndemnisationJustice\Service\UsagerManager;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class PreInscription
 {
@@ -40,9 +41,9 @@ class PreInscription
 class BrisPorteController extends AbstractController
 {
     public function __construct(
-        protected readonly DeclarationFDOBrisPorteRepository $declarationFDOBrisPorteRepository,
         #[Autowire(service: 'oidc_client_france_connect')]
         protected readonly OidcClient $oidcClientFranceConnect,
+        protected readonly UsagerRepository $usagerRepository,
     ) {
     }
 
@@ -65,33 +66,24 @@ class BrisPorteController extends AbstractController
      *
      * Elle ne fait qu'aiguiller :
      * * un usager déjà connecté avec la même adresse courriel de la déclaration crée un nouveau dossier ;
-     * * une invitation déjà utilisée dont le compte reste à activer renvoie vers la finalisation ;
-     * * sinon, le requérant est invité à créer son compte (ou à se connecter, depuis la page d'inscription).
-     *
-     * Ici, on fait le choix délibéré de ne pas utiliser de `MapEntity` pour l'instance de la déclaration associée à la
-     * référénce donnée pour pouvoir, à terme, contrôler le nombre de tentatives effectuées et ainsi appliquer un _rate
-     * limit_.
-     *
-     * Idem avec la `$reference` pour laquelle aucun `requirement` n'est défini sur la route puisqu'on souhaite intégrer
-     * toutes les tentatives au quota de l'utilisateur courant.
+     * * sinon, le requérant est invité à se connecter s'il a déjà un compte avec cette adresse, ou à le créer.
      */
     #[Route('/invitation/{reference}', name: 'bris_porte_invitation', methods: ['GET'])]
-    public function demarrer(string $reference, DossierManager $dossierManager, Security $security): Response
-    {
-        $declaration = $this->chargerDeclarationARattacher($reference);
-
-        if (null === $declaration) {
-            // Invitation déjà utilisée, mais dont le compte reste à activer
-            if (null !== $this->chargerUsagerAActiver($reference)) {
-                return $this->redirectToRoute('bris_porte_invitation_finalisation', ['reference' => $reference]);
-            }
-
-            // TODO compter la tentative pour le rate limiter
-            return $this->redirectToRoute('bris_porte_accueil');
+    public function demarrer(
+        string $reference,
+        #[MapEntity(mapping: ['reference' => 'reference'])]
+        ?DeclarationFDOBrisPorte $declaration,
+        DossierManager $dossierManager,
+        Security $security,
+    ): Response {
+        if (!$this->estInvitationOuverte($declaration)) {
+            throw $this->refuserInvitation();
         }
 
         // Si un usager est actuellement connecté
-        if (($usager = $security->getUser()) instanceof Usager) {
+        if ($security->getUser() instanceof Usager) {
+            /** @var Usager $usager */
+            $usager = $security->getUser();
             // Si l'adresse courriel ne correspond pas, on renvoie vers la page d'accueil des bris de porte
             // TODO afficher un message d'erreur le jour où on met en place la vérification du code postal avec rate limiter
             if (strtolower($usager->getCourriel()) !== strtolower($declaration->getCoordonneesRequerant()->getCourriel())) {
@@ -103,7 +95,11 @@ class BrisPorteController extends AbstractController
             return $this->redirectToRoute('requerant_react');
         }
 
-        return $this->redirectToRoute('bris_porte_invitation_inscription', ['reference' => $reference]);
+        // Le requérant se connecte à son compte s'il en a déjà un, sinon il le crée
+        return $this->redirectToRoute(
+            $this->aDejaUnCompte($declaration) ? 'bris_porte_invitation_connexion' : 'bris_porte_invitation_inscription',
+            ['reference' => $reference]
+        );
     }
 
     /**
@@ -115,13 +111,19 @@ class BrisPorteController extends AbstractController
     public function inscription(
         Request $request,
         string $reference,
+        #[MapEntity(mapping: ['reference' => 'reference'])]
+        ?DeclarationFDOBrisPorte $declaration,
         UsagerManager $usagerManager,
         DossierManager $dossierManager,
         CsrfTokenManagerInterface $csrfTokenManager,
-        ValidatorInterface $validator,
     ): Response {
-        if (null === ($declaration = $this->chargerDeclarationARattacher($reference))) {
-            return $this->redirectToRoute('bris_porte_invitation', ['reference' => $reference]);
+        if (!$this->estInvitationOuverte($declaration)) {
+            throw $this->refuserInvitation();
+        }
+
+        // Un compte existe déjà avec l'adresse courriel de la déclaration : il n'y a plus qu'à s'y connecter
+        if ($this->aDejaUnCompte($declaration)) {
+            return $this->redirectToRoute('bris_porte_invitation_connexion', ['reference' => $reference]);
         }
 
         $formulaire = $this->createForm(ActivationCompteBrisPorteType::class, new ActivationCompteBrisPorte());
@@ -134,24 +136,16 @@ class BrisPorteController extends AbstractController
                 $activation = $formulaire->getData();
 
                 $usager = Usager::creerDepuisDeclaration($declaration);
+                $usagerManager->activer($usager, $activation->motDePasse);
+                $dossierManager->creerDepuisDeclaration($declaration, $usager);
 
-                // TODO supprimer cette vérification lorsque les cas seront pris en charge en amont
-                // La validation du courriel (valide, unique) est portée par l'entité
-                $violations = $validator->validate($usager);
-                if (count($violations) > 0) {
-                    $erreurs['formulaire'] = $violations->get(0)->getMessage();
-                } else {
-                    $usagerManager->activer($usager, $activation->motDePasse);
-                    $dossierManager->creerDepuisDeclaration($declaration, $usager);
-
-                    return $this->redirectToRoute('bris_porte_invitation_finalisation', ['reference' => $reference]);
-                }
-            } else {
-                foreach ($formulaire->getErrors(true) as $erreur) {
-                    // Les erreurs sans champ d'origine (jeton CSRF notamment) portent sur le formulaire entier
-                    $erreurs[$erreur->getOrigin()?->getName() ?: 'formulaire'] ??= $erreur->getMessage();
-                }
+                return $this->redirectToRoute('bris_porte_invitation_finalisation', ['reference' => $reference]);
             }
+            foreach ($formulaire->getErrors(true) as $erreur) {
+                // Les erreurs sans champ d'origine (jeton CSRF notamment) portent sur le formulaire entier
+                $erreurs[$erreur->getOrigin()?->getName() ?: 'formulaire'] ??= $erreur->getMessage();
+            }
+
         }
 
         // Indiquer à FranceConnect que le contexte d'origine est l'invitation à déposer suite à une déclaration FDO
@@ -170,7 +164,6 @@ class BrisPorteController extends AbstractController
                     'erreurs' => (object) $erreurs,
                     'routes' => [
                         'cgu' => $this->generateUrl('public_cgu'),
-                        'connexion' => $this->generateUrl('bris_porte_invitation_connexion', ['reference' => $reference]),
                     ],
                 ],
             ],
@@ -185,11 +178,18 @@ class BrisPorteController extends AbstractController
     public function connexion(
         Request $request,
         string $reference,
+        #[MapEntity(mapping: ['reference' => 'reference'])]
+        ?DeclarationFDOBrisPorte $declaration,
         CsrfTokenManagerInterface $csrfTokenManager,
         AuthenticationUtils $authenticationUtils,
     ): Response {
-        if (null === ($declaration = $this->chargerDeclarationARattacher($reference))) {
-            return $this->redirectToRoute('bris_porte_invitation', ['reference' => $reference]);
+        if (!$this->estInvitationOuverte($declaration)) {
+            throw $this->refuserInvitation();
+        }
+
+        // Aucun compte avec l'adresse courriel de la déclaration : il faut le créer
+        if (!$this->aDejaUnCompte($declaration)) {
+            return $this->redirectToRoute('bris_porte_invitation_inscription', ['reference' => $reference]);
         }
 
         $erreurConnexion = $authenticationUtils->getLastAuthenticationError();
@@ -220,21 +220,36 @@ class BrisPorteController extends AbstractController
                     'succes' => $this->generateUrl('bris_porte_invitation', ['reference' => $reference]),
                     'echec' => $this->generateUrl('bris_porte_invitation_connexion', ['reference' => $reference]),
                     'motDePasseOublie' => $this->generateUrl('securite_connexion'),
-                    'inscription' => $this->generateUrl('bris_porte_invitation_inscription', ['reference' => $reference]),
                 ],
             ],
         ]);
     }
 
     /**
-     * Message invitant le requérant à activer son compte via le lien reçu par courriel. Il reste affiché (y compris
-     * après rafraîchissement) tant que l'usager du dossier créé depuis la déclaration n'a pas activé son compte.
+     * Message invitant le requérant à activer son compte via le lien reçu par courriel. C'est la seule page de
+     * l'invitation qui reste accessible une fois celle-ci utilisée : elle reste affichée (y compris après
+     * rafraîchissement) tant que l'usager du dossier créé depuis la déclaration n'a pas activé son compte.
      */
     #[Route('/invitation/{reference}/finalisation', name: 'bris_porte_invitation_finalisation', methods: ['GET'])]
-    public function finalisation(string $reference): Response
-    {
-        if (null === ($usager = $this->chargerUsagerAActiver($reference))) {
+    public function finalisation(
+        string $reference,
+        #[MapEntity(mapping: ['reference' => 'reference'])]
+        ?DeclarationFDOBrisPorte $declaration,
+    ): Response {
+        if (null === $declaration) {
+            throw $this->refuserInvitation();
+        }
+
+        $usager = $declaration->getDossier()?->getUsager();
+
+        // Invitation pas encore utilisée : rien à finaliser
+        if (null === $usager) {
             return $this->redirectToRoute('bris_porte_invitation', ['reference' => $reference]);
+        }
+
+        // Compte déjà activé : il n'y a plus qu'à se connecter
+        if ($usager->estVerifieCourriel()) {
+            return $this->redirectToRoute('securite_connexion');
         }
 
         return $this->render('brisPorte/finaliser_la_creation.html.twig', [
@@ -243,35 +258,39 @@ class BrisPorteController extends AbstractController
     }
 
     /**
-     * Déclaration soumise, non encore rattachée à un dossier et dont le courriel du requérant est valide.
+     * Une invitation est ouverte tant que la déclaration est soumise, n'a pas encore été utilisée (rattachée à un
+     * dossier) et porte un courriel valide pour le requérant.
+     *
+     * @phpstan-assert-if-true DeclarationFDOBrisPorte $declaration
      */
-    protected function chargerDeclarationARattacher(string $reference): ?DeclarationFDOBrisPorte
+    protected function estInvitationOuverte(?DeclarationFDOBrisPorte $declaration): bool
     {
-        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
-            return null;
-        }
-
-        $declaration = $this->declarationFDOBrisPorteRepository->findARattacher($reference);
         $courriel = $declaration?->getCoordonneesRequerant()?->getCourriel();
 
-        if (null === $declaration || null === $courriel || !filter_var($courriel, FILTER_VALIDATE_EMAIL)) {
-            return null;
-        }
-
-        return $declaration;
+        return null !== $declaration
+            && !$declaration->estBrouillon()
+            && !$declaration->estAttribuee()
+            && null !== $courriel
+            && false !== filter_var($courriel, FILTER_VALIDATE_EMAIL);
     }
 
     /**
-     * Usager du dossier créé depuis la déclaration, s'il n'a pas encore activé son compte.
+     * Un compte usager existe-t-il déjà avec l'adresse courriel de la déclaration ? Détermine, des pages d'inscription et
+     * de connexion, celle qui est proposée au requérant.
      */
-    protected function chargerUsagerAActiver(string $reference): ?Usager
+    protected function aDejaUnCompte(DeclarationFDOBrisPorte $declaration): bool
     {
-        if (!preg_match('/^[a-f0-9]{32}$/', $reference)) {
-            return null;
-        }
+        return null !== $this->usagerRepository->findOneBy(['email' => $declaration->getCoordonneesRequerant()->getCourriel()]);
+    }
 
-        $usager = $this->declarationFDOBrisPorteRepository->findOneBy(['reference' => $reference])?->getDossier()?->getUsager();
-
-        return null !== $usager && !$usager->estVerifieCourriel() ? $usager : null;
+    /**
+     * Refus d'une invitation inconnue, déjà utilisée ou inexploitable : 404.
+     *
+     * TODO compter la tentative erronée via un _rate limiter_ (par adresse IP), et refuser d'emblée les clients ayant
+     * épuisé leur quota
+     */
+    protected function refuserInvitation(): NotFoundHttpException
+    {
+        return $this->createNotFoundException("Cette invitation n'existe pas ou n'est plus valide.");
     }
 }

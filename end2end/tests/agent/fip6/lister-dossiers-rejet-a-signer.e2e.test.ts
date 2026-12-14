@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {connexionAgent, getTitre} from "../../helpers";
+import {connexionAgent, getTitre} from "~helpers";
 
 test("lister dossiers dont le courrier de rejet est à signer", async ({
                                                                           browser,

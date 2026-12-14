@@ -1,10 +1,12 @@
 import {expect, test} from "@playwright/test";
-import * as path from "node:path";
-import {fileURLToPath} from "url";
-import {formatYmd, hier, selectionnerBoutonRadio} from "../../helpers";
-import {remplirChamp, selectionnerMenu} from "../../helpers/formulaire";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+import {
+    formatYmd,
+    getRessource,
+    hier,
+    remplirChamp,
+    selectionnerBoutonRadio,
+    selectionnerMenu,
+} from "~helpers";
 
 test("dépôt de dossier", async ({browser}) => {
     // Démarrer une session incognito pour éviter les effets de bord des sessions en cookie
@@ -141,7 +143,7 @@ test("dépôt de dossier", async ({browser}) => {
     // Sélectionner 1 fichier puis s'assurer que le type est déjà sélectionné puis valider
     await page
         .getByLabel("Documents à téléverser")
-        .setInputFiles(path.join(__dirname, "../../ressources/photo-porte-2.jpeg"));
+        .setInputFiles(getRessource("photo-porte-2.jpeg"));
 
     await page.locator("button", {hasText: "Prévisualiser"}).click();
     await expect(
@@ -174,16 +176,13 @@ test("dépôt de dossier", async ({browser}) => {
     await page
         .getByLabel("Documents à téléverser")
         .setInputFiles([
-            path.join(
-                __dirname,
-                "../../ressources/attestation_completee_par_les_forces_de_l_ordre.pdf",
-            ),
-            path.join(__dirname, "../../ressources/cni.jpg"),
-            path.join(__dirname, "../../ressources/facture-1.png"),
-            path.join(__dirname, "../../ressources/rib.jpg"),
-            path.join(__dirname, "../../ressources/acte_de_propriete.pdf"),
-            path.join(__dirname, "../../ressources/sample-4.pdf"),
-            path.join(__dirname, "../../ressources/releve_bancaire_2.png"),
+            getRessource("attestation_completee_par_les_forces_de_l_ordre.pdf"),
+            getRessource("cni.jpg"),
+            getRessource("facture-1.png"),
+            getRessource("rib.jpg"),
+            getRessource("acte_de_propriete.pdf"),
+            getRessource("sample-4.pdf"),
+            getRessource("releve_bancaire_2.png"),
         ]);
 
     await page.locator("button", {hasText: "Prévisualiser"}).click();

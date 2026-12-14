@@ -1,5 +1,4 @@
 import { ConnexionCompte } from "@common/composants/authentification/ConnexionCompte.tsx";
-import { Button } from "@codegouvfr/react-dsfr/Button";
 import React, { useState } from "react";
 
 /** Erreurs renvoyées par le serveur (`formulaire` pour celles qui portent sur le formulaire entier). */
@@ -16,8 +15,6 @@ type ConnexionCompteBrisPorteFormProps = {
     succes: string;
     /** Redirection après échec : cette même page */
     echec: string;
-    /** Page d'inscription depuis l'invitation */
-    inscription: string;
     motDePasseOublie?: string;
   };
 };
@@ -50,34 +47,23 @@ export const ConnexionCompteBrisPorteForm = ({
   };
 
   return (
-    <>
-      <form
-        method="post"
-        action={routes.authentification}
-        noValidate
-        onSubmit={onSubmit}
-      >
-        <input type="hidden" name="_csrf_token" value={token} />
-        <input type="hidden" name="_target_path" value={routes.succes} />
-        <input type="hidden" name="_failure_path" value={routes.echec} />
-        <ConnexionCompte
-          identifiant={identifiant}
-          motDePasse={motDePasse}
-          onMotDePasseChange={setMotDePasse}
-          erreur={erreur}
-          urlMotDePasseOublie={routes.motDePasseOublie}
-          enCours={envoiEnCours}
-        />
-      </form>
-
-      <Button
-        priority="secondary"
-        className="fr-mt-2w"
-        style={{ width: "100%", justifyContent: "center" }}
-        linkProps={{ href: routes.inscription }}
-      >
-        Je n'ai pas de compte
-      </Button>
-    </>
+    <form
+      method="post"
+      action={routes.authentification}
+      noValidate
+      onSubmit={onSubmit}
+    >
+      <input type="hidden" name="_csrf_token" value={token} />
+      <input type="hidden" name="_target_path" value={routes.succes} />
+      <input type="hidden" name="_failure_path" value={routes.echec} />
+      <ConnexionCompte
+        identifiant={identifiant}
+        motDePasse={motDePasse}
+        onMotDePasseChange={setMotDePasse}
+        erreur={erreur}
+        urlMotDePasseOublie={routes.motDePasseOublie}
+        enCours={envoiEnCours}
+      />
+    </form>
   );
 };

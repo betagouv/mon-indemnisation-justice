@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { connexionAgent, getTitre } from "../../helpers";
+import { connexionAgent, getTitre } from "~helpers";
 import { expect } from "./expect";
 
 test("attribuer dossier", async ({ browser }) => {
