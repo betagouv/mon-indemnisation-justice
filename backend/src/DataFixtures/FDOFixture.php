@@ -24,10 +24,10 @@ class FDOFixture extends Fixture implements DependentFixtureInterface
 {
     /*
      * Références d'invitation des déclarations dédiées aux tests end-to-end du démarrage depuis une déclaration FDO
-     * (`end2end/tests/demarrage-depuis-declaration-fdo.e2e.test.ts`), chargées uniquement en environnement de `test`.
+     * (`end2end/tests/requerant/brisPorte/demarrage.e2e.test.ts`), chargées uniquement en environnement de `test`.
      */
 
-    /** Activation par courriel et mot de passe */
+    /** Activation par courriel et mot de passe, puis dépôt du dossier (`depot-dossier.e2e.test.ts`) */
     public const REFERENCE_INVITATION_ACTIVATION_COURRIEL = 'e2e00000000000000000000000000001';
 
     /** Activation via FranceConnect, avec l'identité dont le courriel correspond (« Ivan VITE » du bouchon OIDC) */
