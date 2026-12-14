@@ -1,0 +1,177 @@
+{% extends 'base.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('custom/custom-styles.css') }}" />
+
+    <style>
+        .fr-title-underlined {
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-default-grey);
+        }
+
+        .fr-callout-light {
+            background-color: revert;
+        }
+
+        .fr-radio-group {
+
+            width: 100%;
+            max-width: revert;
+            padding: 1.5rem 2rem;
+            border: 1px solid var(--border-default-blue-france);
+        }
+    </style>
+{% endblock stylesheets %}
+
+{% block containerClasses %}{% endblock containerClasses %}
+
+{% block main %}
+    <div class="fr-container">
+        <div class="fr-grid-row fr-grid-row--center fr-encadre fr-my-4w fr-py-5w fr-px-9w">
+            <section class="fr-col-12">
+                <h2>
+                    Votre porte a été endommagée par erreur par les forces de l’ordre au cours d’une opération de police judiciaire ?
+                </h2>
+
+                <p>
+                    Mon indemnisation justice est un service en ligne qui nous permet de faire une demande d’indemnisation
+                    pour un bris de porte ou tout autre dégâts matériel causé dans le cadre d’une opération de police judiciaire.
+                </p>
+
+
+                <div class="fr-callout fr-callout-light">
+                    <h3 class="fr-callout__title fr-text--lg">Deux conditions cumulatives d’indemnisation :</h3>
+                    <ul class="fr-my-2w">
+                        <li>
+                            Vous ne devez pas être concerné(e) par l'opération de police judiciaire <br/><b>ET</b>
+                        </li>
+                        <li>
+                            L'opération de police judiciaire doit avoir été réalisée par erreur à votre domicile.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="fr-tabs">
+                    <ul class="fr-tabs__list" role="tablist" aria-label="Votre situation">
+                        <li role="presentation">
+                            <button type="button" id="situations-votre" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="situations-votre-panel">
+                                Votre situation
+                            </button>
+                        </li>
+
+                    </ul>
+                    <div id="situations-votre-panel" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="situations-votre" tabindex="0">
+
+                        <fieldset class="fr-fieldset" id="storybook-form" aria-labelledby="storybook-form-legend storybook-form-messages">
+                          <legend class="fr-fieldset__legend--regular fr-fieldset__legend" id="storybook-form-legend">
+                              Vous souhaitez déposer une demande d’indemnisation ? Quelle est votre situation parmi les cas suivants ?
+                          </legend>
+                          <div class="fr-fieldset__element">
+                            <div class="fr-radio-group">
+                              <input type="radio" id="radio-1" name="radios-group-name-0">
+                              <label class="fr-label" for="radio-1">
+                                  Vous avez reçu un mail d’invitation à la suite de la déclaration des forces de l’ordre
+                              </label>
+                            </div>
+                          </div>
+                          <div class="fr-fieldset__element">
+                            <div class="fr-radio-group">
+                              <input type="radio" id="radio-2" name="radios-group-name-0">
+                              <label class="fr-label" for="radio-2">
+                                  Vous avez reçu un avis d’intervention à la suite d’une opération des forces de l’ordre
+                              </label>
+                            </div>
+                          </div>
+                          <div class="fr-fieldset__element">
+                            <div class="fr-radio-group">
+                              <input type="radio" id="radio-3" name="radios-group-name-0">
+                              <label class="fr-label" for="radio-3">
+                                  Vous n’avez pas reçu d’attestation ni d’avis d’intervention des forces de l’ordre
+                              </label>
+                            </div>
+                          </div>
+                          <div class="fr-messages-group" id="storybook-form-messages" aria-live="polite">
+                          </div>
+                        </fieldset>
+
+                        <div class="fr-callout fr-callout-light">
+
+                            <b>Bon à savoir :</b>
+                            <br/>
+                            Si un serrurier est intervenu à la demande des forces de l’ordre pour sécuriser votre
+                            logement, <b>vous n’avez pas à régler sa facture</b>. Il vous appartient ensuite de
+                            choisir l’artisan qui va procéder à la réparation de votre porte
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="fr-col-12 fr-my-5w">
+                <h5>
+                    Les bons réflexes
+                </h5>
+
+                <div class="fr-tabs">
+                    <ul class="fr-tabs__list" role="tablist" aria-label="Les bons réflexes">
+                        <li role="presentation">
+                            <button type="button" id="logement-locataire" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="logement-locataire-panel">
+                                En tant que locataire
+                            </button>
+                        </li>
+
+                        <li role="presentation">
+                            <button type="button" id="logement-personne-morale" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="logement-personne-morale-panel">
+                                En tant que personne morale
+                            </button>
+                        </li>
+
+                    </ul>
+
+                    <div id="logement-locataire-panel" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="logement-locataire" tabindex="0">
+
+                        <ol>
+
+
+                            <li>Rendez-vous à votre commissariat ou gendarmerie</li>
+                            <li>Connectez-vous via le lien reçu par mail de Mon indemnisation justice</li>
+                            <li>Créer votre compte / Identifiez-vous (FranceConnect disponible)</li>
+                            <li>Tester votre éligibilité</li>
+                            <li>Déposer votre dossier</li>
+                            <li>Recevez une réponse d’indemnisation</li>
+                        </ol>
+
+                        <p>
+                            Un accusé de réception vous sera envoyé par mail après le dépôt de votre dossier. Vous pourrez
+                            suivre l’avancement de votre demande d’indemnisation depuis votre espace.
+                        </p>
+
+
+                        <div class="fr-callout fr-callout-light">
+                            <h3 class="fr-callout__title fr-text--lg">Les documents demandés :</h3>
+                            <ul class="fr-my-2w">
+                                <li>Une photo de la porte endommagée</li>
+                                <li>Une attestation de non prise en charge du sinistre par votre assurance</li>
+                                <li>Une attestation de non prise en charge du sinistre par votre bailleur</li>
+                                <li>La facture acquitée de la réalité des travaux de remise en état à l’identique</li>
+                                <li>Votre contrat de bail</li>
+                                <li>Votre carte d’identité</li>
+                            </ul>
+                        </div>
+
+                    </div>
+
+                    <div id="logement-personne-morale-panel" class="fr-tabs__panel" role="tabpanel" aria-labelledby="logement-personne-morale" tabindex="0">
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </div>
+
+
+{% endblock %}

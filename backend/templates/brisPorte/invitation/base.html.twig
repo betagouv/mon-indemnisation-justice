@@ -2,6 +2,7 @@
 
 {% block stylesheets %}
     {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('custom/custom-styles.css') }}" />
     {{ vite_entry_link_tags(block('entree_vite')) }}
 {% endblock stylesheets %}
 
@@ -20,7 +21,7 @@
 
         <div class="fr-grid-row fr-grid-row--center fr-mb-6w">
             <div class="fr-col-lg-6 fr-col-md-8 fr-col-12">
-                <section class="fr-p-4w" style="border: 1px solid var(--border-default-grey)">
+                <section class="fr-p-4w fr-encadre">
                     {# Titre et explication propres à chaque page #}
                     {% block introduction %}{% endblock %}
 
