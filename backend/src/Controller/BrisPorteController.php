@@ -6,7 +6,6 @@ namespace MonIndemnisationJustice\Controller;
 
 use MonIndemnisationJustice\Dto\ActivationCompteBrisPorte;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
-use MonIndemnisationJustice\Entity\TestEligibiliteBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Forms\ActivationCompteBrisPorteType;
 use MonIndemnisationJustice\Repository\UsagerRepository;
@@ -27,16 +26,6 @@ use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthentication
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
-class PreInscription
-{
-    public function __construct(
-        public ?TestEligibiliteBrisPorte $testEligibilite = null,
-        public ?DeclarationFDOBrisPorte $declarationErreurOperationnelle = null,
-        public ?Usager $requerant = null,
-    ) {
-    }
-}
-
 #[Route('/bris-de-porte')]
 class BrisPorteController extends AbstractController
 {
@@ -50,7 +39,26 @@ class BrisPorteController extends AbstractController
     #[Route('', name: 'bris_porte_accueil')]
     public function accueil(): Response
     {
-        return $this->render('bris-de-porte.html.twig');
+        // return $this->redirectToRoute('bris_porte_accueil_particulier');
+        return $this->render('brisPorte/accueil.html.twig');
+    }
+
+    #[Route('/particulier', name: 'bris_porte_accueil_particulier')]
+    public function accueilParticulier(): Response
+    {
+        return $this->render('brisPorte/particulier.html.twig');
+    }
+
+    #[Route('/particulier', name: 'bris_porte_accueil_entreprise')]
+    public function accueilEntreprise(): Response
+    {
+        return $this->render('brisPorte/particulier.html.twig');
+    }
+
+    #[Route('/particulier', name: 'bris_porte_accueil_avocat')]
+    public function accueilAvocat(): Response
+    {
+        return $this->render('brisPorte/particulier.html.twig');
     }
 
     #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]
