@@ -3,62 +3,71 @@ import {
     formatYmd,
     getRessource,
     hier,
+    lienActivationCompte,
     remplirChamp,
     selectionnerBoutonRadio,
     selectionnerMenu,
 } from "~helpers";
 
-test("dépôt de dossier", async ({browser}) => {
-    // Démarrer une session incognito pour éviter les effets de bord des sessions en cookie
-    const context = await browser.newContext();
-    await context.clearCookies();
+/**
+ * Parcours complet d'un requérant invité suite à une déclaration de bris de porte par les forces de l'ordre : activation
+ * du compte par courriel et mot de passe, validation via le lien reçu par courriel, connexion puis dépôt du dossier.
+ *
+ * La référence d'invitation est celle de la fixture `FDOFixture::REFERENCE_INVITATION_ACTIVATION_COURRIEL`
+ * (environnement de test uniquement) : la déclaration étant consommée par l'activation, rejouer ce test nécessite de
+ * recharger les fixtures.
+ */
+const REFERENCE_ACTIVATION_COURRIEL = "e2e00000000000000000000000000001";
+const COURRIEL = "isabelle.nvitee@courriel.fr";
+const MOT_DE_PASSE = "P4ssword$";
 
-    const page = await browser.newPage();
-    // Tenter de désactiver le cache https://stackoverflow.com/a/68650186/4558679
-    await page.route("**", (route) => route.continue());
+const urlInvitation = (page: string = "") =>
+    `/bris-de-porte/invitation/${REFERENCE_ACTIVATION_COURRIEL}${page ? `/${page}` : ""}`;
 
-    await page.goto("/connexion");
+test("dépôt de dossier", async ({page, request}) => {
+    // Activation du compte depuis le lien d'invitation, qui redirige vers la page d'inscription
 
-    await expect(
-        page.locator("a.fr-btn, button", {
-            hasText: new RegExp("S’identifier.*avec.*FranceConnect", "su"),
-        }),
-    ).toBeVisible();
+    const debut = new Date();
+    const invitation = await page.goto(urlInvitation());
+    expect(invitation?.status(), "Invitation introuvable ou déjà consommée : recharger les fixtures en environnement de test").toBe(200);
+    await expect(page).toHaveURL(urlInvitation("inscription"));
+    await expect(page.getByRole("heading", {name: "Activer mon compte"})).toBeVisible();
 
-    await expect(
-        page.getByText("S'identifier avec son adresse email"),
-    ).toBeVisible();
+    // L'identifiant est le courriel saisi par l'agent dans la déclaration
+    await expect(page.getByLabel("Identifiant")).toHaveValue(COURRIEL);
 
-    await expect(
-        page.locator("a.fr-btn, button", {
-            hasText: new RegExp("S’identifier.*avec.*FranceConnect", "su"),
-        }),
-    ).toBeVisible();
+    await page.getByLabel("Mot de passe", {exact: true}).fill(MOT_DE_PASSE);
+    await page.getByLabel("Confirmation du mot de passe", {exact: true}).fill(MOT_DE_PASSE);
+    // Le libellé contient un lien vers les CGU : on coche la case elle-même plutôt que de cliquer sur le libellé
+    await page.getByRole("checkbox", {name: /Conditions générales d'utilisation/}).check({force: true});
+    await page.getByRole("button", {name: "Activer mon compte"}).click();
 
-    await page.getByText("S'identifier avec son adresse email").click();
+    await expect(page).toHaveURL(urlInvitation("finalisation"));
+    await expect(page.getByText("nous vous invitons à cliquer sur le lien qui vous a été envoyé")).toBeVisible();
+    await expect(page.locator("b", {hasText: COURRIEL})).toBeVisible();
 
-    await expect(page.getByText("Je me connecte à mon espace")).toBeVisible();
+    // Le message survit au rafraîchissement tant que le compte n'est pas activé...
+    await page.reload();
+    await expect(page.getByText("nous vous invitons à cliquer sur le lien qui vous a été envoyé")).toBeVisible();
 
-    await page
-        .getByLabel("Adresse courriel")
-        .filter({visible: true})
-        .fill("Raquelrandt@courriel.fr");
-    await page.getByLabel("Mot de passe").first().fill("P4ssword");
+    // ... alors que le lien d'invitation, désormais utilisé, est introuvable
+    const reponse = await page.goto(urlInvitation());
+    expect(reponse?.status()).toBe(404);
 
-    await expect(page.getByText("Je me connecte à mon espace")).toBeEnabled();
+    // Validation du compte via le lien reçu par courriel, qui renvoie vers la page de connexion
 
+    await page.goto(await lienActivationCompte(request, COURRIEL, debut));
+    await expect(page).toHaveURL("/connexion");
+
+    // Le compte venant d'être validé, le formulaire de connexion par courriel est affiché et pré-rempli
+    await expect(page.getByLabel("Adresse courriel").filter({visible: true})).toHaveValue(COURRIEL);
+    await page.getByLabel("Mot de passe").first().fill(MOT_DE_PASSE);
     await page.getByText("Je me connecte à mon espace").click();
 
-    await page.waitForURL(
-        /\/requerant\/dossier\/bris-de-porte\/\d+\/1-bris-porte$/,
-        {
-            timeout: 30000,
-        },
-    );
+    // Le dossier créé depuis la déclaration est le seul à compléter : le requérant y est directement envoyé
+    await page.waitForURL(/\/requerant\/dossier\/bris-de-porte\/\d+\/1-bris-porte$/, {timeout: 30000});
 
-    await expect(
-        page.getByText("Déclarer un bris de porte", {exact: true}),
-    ).toBeVisible();
+    await expect(page.getByText("Déclarer un bris de porte", {exact: true})).toBeVisible();
 
     // Étape 1 - infos relatives au bris de porte
 
@@ -80,14 +89,10 @@ test("dépôt de dossier", async ({browser}) => {
         "Les forces de l'ordre sont intervenues à 6h du matin et ont cassé ma porte.\nIls sont repartis aussitôt.",
     );
 
-    await remplirChamp(
-        page,
-        "Adresse du logement concerné par le bris de porte",
-        "17 rue des oliviers",
-    );
+    // L'adresse est reprise de la déclaration des forces de l'ordre
+    await expect(page.getByLabel("Adresse du logement concerné par le bris de porte")).toHaveValue("8 rue des Invitations");
+    await expect(page.getByLabel(/^Code postal/)).toHaveValue("75011");
     await remplirChamp(page, "Complément d'adresse", "Escalier B, 3è étage");
-    await remplirChamp(page, "Code postal", "13008");
-    await remplirChamp(page, "Ville", "Marseille");
 
     await selectionnerBoutonRadio(page, "S'agit-il d'une porte blindée ?", "Oui");
 
@@ -106,13 +111,19 @@ test("dépôt de dossier", async ({browser}) => {
         page.locator("h2", {hasText: "Données personnelles"}),
     ).toBeVisible();
 
-    await remplirChamp(page, "Nom de naissance", "Quintana");
-    await selectionnerMenu(page, "Pays de naissance", "France");
-    //await page.getByLabel("Ville de naissance").fill("Turenne");
-    await remplirChamp(page, "Date de naissance", "1979-05-17");
+    // Identité reprise de la déclaration des forces de l'ordre
+    await expect(page.getByLabel(/^Nom de naissance/)).toHaveValue("NVITÉE");
 
-    // Laissons le temps au script de patcher
-    await page.waitForTimeout(500);
+    await remplirChamp(page, "Date de naissance", "1979-05-17");
+    await selectionnerMenu(page, "Pays de naissance", "France");
+    // Le premier « Code postal » est celui de la naissance, le second celui de l'adresse de résidence
+    await page.getByLabel(/^Code postal/).nth(0).fill("38300");
+    await expect(page.getByLabel(/^Ville de naissance/)).toBeEnabled();
+    await selectionnerMenu(page, "Ville de naissance", {label: "Bourgoin-Jallieu"});
+
+    await page.getByLabel(/^Adresse(?! courriel)/).fill("8 rue des Invitations");
+    await page.getByLabel(/^Code postal/).nth(1).fill("75011");
+    await page.getByLabel(/^Ville(?! de naissance)/).fill("Paris");
 
     await expect(
         page.getByText("Valider et passer à l'étape suivante"),
@@ -176,7 +187,6 @@ test("dépôt de dossier", async ({browser}) => {
     await page
         .getByLabel("Documents à téléverser")
         .setInputFiles([
-            getRessource("attestation_completee_par_les_forces_de_l_ordre.pdf"),
             getRessource("cni.jpg"),
             getRessource("facture-1.png"),
             getRessource("rib.jpg"),
@@ -187,68 +197,32 @@ test("dépôt de dossier", async ({browser}) => {
 
     await page.locator("button", {hasText: "Prévisualiser"}).click();
 
-    await expect(
-        page.locator("h2.fr-stepper__title", {
-            hasText:
-                "Fichier n°1 : attestation_completee_par_les_forces_de_l_ordre.pdf",
-        }),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {
-        label: "Attestation complétée par les forces de l'ordre",
-    });
-    await page.locator("button", {hasText: "Document suivant"}).click();
+    // L'attestation des forces de l'ordre n'est pas demandée : le dossier est lié à leur déclaration
+    const documents: [string, string][] = [
+        ["cni.jpg", "Pièce d'identité"],
+        ["facture-1.png", "Facture"],
+        ["rib.jpg", "RIB"],
+        ["acte_de_propriete.pdf", "Titre de propriété"],
+        ["sample-4.pdf", "Attestation de non prise en charge par l'assurance"],
+        ["releve_bancaire_2.png", "Reçu de paiement"],
+    ];
+    const titreDocument = (indice: number) =>
+        page.locator("h2.fr-stepper__title", {hasText: `Fichier n°${indice + 1} : ${documents[indice][0]}`});
 
-    await expect(
-        page.locator("h2.fr-stepper__title", {hasText: "Fichier n°2 : cni.jpg"}),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {
-        label: "Pièce d'identité",
-    });
-    await page.locator("button", {hasText: "Document suivant"}).click();
+    for (const [indice, [, type]] of documents.entries()) {
+        await expect(titreDocument(indice)).toBeVisible();
+        await selectionnerMenu(page, "Type de pièce jointe", {label: type});
 
-    await expect(
-        page.locator("h2.fr-stepper__title", {
-            hasText: "Fichier n°3 : facture-1.png",
-        }),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {label: "Facture"});
-    await page.locator("button", {hasText: "Document suivant"}).click();
-
-    await expect(
-        page.locator("h2.fr-stepper__title", {hasText: "Fichier n°4 : rib.jpg"}),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {label: "RIB"});
-    await page.locator("button", {hasText: "Document suivant"}).click();
-
-    await expect(
-        page.locator("h2.fr-stepper__title", {
-            hasText: "Fichier n°5 : acte_de_propriete.pdf",
-        }),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {
-        label: "Titre de propriété",
-    });
-    await page.locator("button", {hasText: "Document suivant"}).click();
-
-    await expect(
-        page.locator("h2.fr-stepper__title", {
-            hasText: "Fichier n°6 : sample-4.pdf",
-        }),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {
-        label: "Attestation de non prise en charge par l'assurance",
-    });
-
-    await page.locator("button", {hasText: "Document suivant"}).click();
-
-    await expect(
-        page.locator("h2.fr-stepper__title", {
-            hasText: "Fichier n°7 : releve_bancaire_2.png",
-        }),
-    ).toBeVisible();
-    await selectionnerMenu(page, "Type de pièce jointe", {
-        label: "Reçu de paiement",
-    });
+        if (indice < documents.length - 1) {
+            // Le clic est parfois sans effet pendant le rendu de l'aperçu (PDF notamment) : on le réitère au besoin
+            await expect(async () => {
+                if (await titreDocument(indice).isVisible()) {
+                    await page.locator("button", {hasText: "Document suivant"}).click();
+                }
+                await expect(titreDocument(indice + 1)).toBeVisible({timeout: 1000});
+            }).toPass({timeout: 5000});
+        }
+    }
 
     await page.locator("button", {hasText: "Téléverser ces documents"}).click();
 
