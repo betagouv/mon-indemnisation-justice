@@ -45,21 +45,4 @@ class PublicControllerTest extends PrejudiceControllerTestCase
 
         $this->assertResponseRedirects('/requerant');
     }
-
-    public function testAnonymeEstRedirigeHorsDuTestDEligibilite(): void
-    {
-        $this->client->request('GET', '/dysfonctionnement/tester-mon-eligibilite/');
-
-        $this->assertResponseRedirects('/dysfonctionnement');
-    }
-
-    public function testUsagerConnecteAccedeAuTestDEligibilite(): void
-    {
-        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
-        $this->client->loginUser($usager, 'requerant');
-
-        $this->client->request('GET', '/dysfonctionnement/tester-mon-eligibilite/');
-
-        $this->assertTrue($this->client->getResponse()->isSuccessful());
-    }
 }

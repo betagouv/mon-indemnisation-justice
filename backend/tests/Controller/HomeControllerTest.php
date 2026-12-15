@@ -103,6 +103,42 @@ class HomeControllerTest extends PrejudiceControllerTestCase
         }
     }
 
+    public static function prejudicesActivantLeDelaiDeraisonnable(): array
+    {
+        return [
+            'aucun préjudice' => ['', false],
+            'délai déraisonnable seul' => ['DELAI', true],
+            'scellés seuls' => ['SCELLE', false],
+        ];
+    }
+
+    /**
+     * ETQ visiteur, sur la page d'accueil, la tuile du simulateur de délai déraisonnable est un lien actif vers le test
+     * d'éligibilité si le préjudice est activé via `MIJ_PREJUDICES_ACTIFS`, et porte le badge "Bientôt disponible"
+     * sinon.
+     */
+    #[DataProvider('prejudicesActivantLeDelaiDeraisonnable')]
+    public function testTuileSimulateurDelaiDeraisonnableSelonPrejudicesActifs(string $prejudicesActifs, bool $delaiActif): void
+    {
+        $this->activerPrejudices($prejudicesActifs);
+
+        $crawler = $this->client->request('GET', '/');
+        $this->assertResponseIsSuccessful();
+
+        $tuile = $crawler->filter('#simulateur-delai-deraisonnable');
+        $this->assertCount(1, $tuile);
+        $this->assertSame('Simulateur - Délai déraisonnable de justice', $tuile->filter('.fr-tile__title a')->text());
+
+        if ($delaiActif) {
+            $this->assertSame('/delai-deraisonnable/tester-mon-eligibilite', $tuile->filter('.fr-tile__title a')->attr('href'));
+            $this->assertCount(0, $tuile->filter('.fr-badge'));
+        } else {
+            $this->assertCount(0, $tuile->filter('.fr-tile__title a[href]'));
+            $this->assertSame('true', $tuile->filter('.fr-tile__title a')->attr('aria-disabled'));
+            $this->assertSame('Bientôt disponible', $tuile->filter('.fr-badge')->text());
+        }
+    }
+
     /**
      * ETQ visiteur non authentifié, je dois pouvoir accéder à la page bris de porte qui reprend l'ancienne accueil.
      */
