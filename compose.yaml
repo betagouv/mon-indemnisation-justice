@@ -369,7 +369,9 @@ services:
       APP_BASE_URL: "https://mon-indemnisation.justice.gouv.test"
     volumes:
       - ./end2end/tests:/app/tests
+      - ./end2end/helpers:/app/helpers
       - ./end2end/playwright.config.ts:/app/playwright.config.ts
+      - ./end2end/tsconfig.json:/app/tsconfig.json
     ports:
       - "8080:8080"
       - "3000:3000"

@@ -1,183 +1,236 @@
-"use client";
-
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
-import { ButtonProps } from "@codegouvfr/react-dsfr/Button";
 import ButtonsGroup from "@codegouvfr/react-dsfr/ButtonsGroup";
 import CallOut from "@codegouvfr/react-dsfr/CallOut";
 import { RadioButtons } from "@codegouvfr/react-dsfr/RadioButtons";
 import { useWindowInnerSize } from "@codegouvfr/react-dsfr/tools/useWindowInnerSize";
 import Tooltip from "@codegouvfr/react-dsfr/Tooltip";
 import { useBreakpointsValuesPx } from "@codegouvfr/react-dsfr/useBreakpointsValuesPx";
+import { useForm, useSelector } from "@tanstack/react-form";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-type LibelleAvancementTest =
-  | "rapport_au_logement"
-  | "est_vise"
-  | "est_hebergeant"
-  | "a_contacte_assurance"
-  | "a_contacte_bailleur";
-
-const AvancementTest: LibelleAvancementTest[] = [
-  "rapport_au_logement",
-  "est_vise",
-  "est_hebergeant",
-  "a_contacte_assurance",
-  "a_contacte_bailleur",
-];
-
 type RapportAuLogementType =
-  | "proprietaire"
-  | "locataire"
-  | "bailleur"
-  | "bailleur_social";
+  "proprietaire" | "locataire" | "bailleur" | "bailleur_social";
 
-type TestEligibiliteBrisPorte = {
-  avancement: LibelleAvancementTest;
-  rapportAuLogement?: RapportAuLogementType;
-  estVise?: boolean;
-  estHebergeant?: boolean;
-  aContacteAssurance?: boolean;
-  aContacteBailleur?: boolean;
+export type ReponsesTestEligibilite = {
+  rapportAuLogement: RapportAuLogementType | null;
+  estVise: boolean | null;
+  estHebergeant: boolean | null;
+  aContacteAssurance: boolean | null;
+  aContacteBailleur: boolean | null;
 };
 
-export const TestEligibiliteBrisPorteForm = ({
-  token,
-  estIssuAttestation,
-}: {
-  token: string;
-  estIssuAttestation: boolean;
-}) => {
-  const [test, setTest] = useState<TestEligibiliteBrisPorte>({
-    avancement: "rapport_au_logement",
+type Question = keyof ReponsesTestEligibilite;
+
+/** Ordre d'apparition des questions : modifier une réponse réinitialise toutes les suivantes. */
+const questions: Question[] = [
+  "rapportAuLogement",
+  "estVise",
+  "estHebergeant",
+  "aContacteAssurance",
+  "aContacteBailleur",
+];
+
+export type DecisionEligibilite = "eligible" | "incomplet" | "vise" | "heberge";
+
+type Etape = Question | "decision";
+
+/**
+ * Chaque question s'affiche si sa précédente a une réponse.
+ *
+ * @param question
+ * @param reponses
+ */
+export const estQuestionVisible = (
+  question: Question,
+  reponses: ReponsesTestEligibilite,
+): boolean => {
+  switch (question) {
+    case "rapportAuLogement":
+      return true;
+    case "estVise":
+      return reponses.rapportAuLogement !== null;
+    case "estHebergeant":
+      return reponses.estVise === false;
+    case "aContacteAssurance":
+      return reponses.estHebergeant === false;
+    case "aContacteBailleur":
+      return (
+        reponses.aContacteAssurance !== null &&
+        reponses.rapportAuLogement === "locataire"
+      );
+  }
+};
+
+export const calculerDecision = (
+  reponses: ReponsesTestEligibilite,
+): DecisionEligibilite | null => {
+  if (reponses.estVise === true) {
+    return "vise";
+  }
+  if (reponses.estHebergeant === true) {
+    return "heberge";
+  }
+  if (reponses.aContacteAssurance === null) {
+    return null;
+  }
+  if (reponses.rapportAuLogement === "locataire") {
+    if (reponses.aContacteBailleur === null) {
+      return null;
+    }
+    return reponses.aContacteAssurance && reponses.aContacteBailleur
+      ? "eligible"
+      : "incomplet";
+  }
+  return reponses.aContacteAssurance ? "eligible" : "incomplet";
+};
+
+const calculerDerniereEtape = (reponses: ReponsesTestEligibilite): Etape =>
+  calculerDecision(reponses) !== null
+    ? "decision"
+    : (questions.filter((q) => estQuestionVisible(q, reponses)).at(-1) ??
+      "rapportAuLogement");
+
+type ChampOuiNon = {
+  name: string;
+  state: { value: boolean | null };
+  handleChange: (valeur: boolean) => void;
+};
+
+const optionsOuiNon = (champ: ChampOuiNon) =>
+  [
+    { label: "Oui", valeur: true },
+    { label: "Non", valeur: false },
+  ].map(({ label, valeur }) => ({
+    label,
+    nativeInputProps: {
+      name: champ.name,
+      value: String(valeur),
+      checked: champ.state.value === valeur,
+      onChange: () => champ.handleChange(valeur),
+    },
+  }));
+
+const LibellesRapportAuLogement: Record<RapportAuLogementType, string> = {
+  proprietaire: "Propriétaire occupant",
+  locataire: "Locataire",
+  bailleur: "Propriétaire bailleur",
+  bailleur_social: "Bailleur social",
+};
+
+const reponsesVides: ReponsesTestEligibilite = {
+  rapportAuLogement: null,
+  estVise: null,
+  estHebergeant: null,
+  aContacteAssurance: null,
+  aContacteBailleur: null,
+};
+
+// --- Persistance en sessionStorage ---
+
+/**
+ * Clé propre à ce formulaire : le `sessionStorage` est partagé avec d'autres composants, qui
+ * utilisent chacun leur propre clé.
+ */
+const cleSessionStorage = "test_eligibilite_bris_porte";
+
+const estReponseValide = (question: Question, valeur: unknown): boolean =>
+  question === "rapportAuLogement"
+    ? typeof valeur === "string" && Object.hasOwn(LibellesRapportAuLogement, valeur)
+    : typeof valeur === "boolean";
+
+/**
+ * Charger les réponses aux questions en veillant à ce qu'une question ne puisse avoir une réponse que si elle est active,
+ * i.e. si la question qui la précède a été répondue.
+ */
+const chargerReponses = (): ReponsesTestEligibilite => {
+  let brut: Record<string, unknown>;
+  try {
+    brut = JSON.parse(sessionStorage.getItem(cleSessionStorage) ?? "{}") ?? {};
+  } catch {
+    return reponsesVides;
+  }
+
+  // N'affecter les réponses que si elles peuvent avoir été répondues
+  return questions.reduce<ReponsesTestEligibilite>(
+    (reponses, question) =>
+      estQuestionVisible(question, reponses) &&
+      estReponseValide(question, brut[question])
+        ? { ...reponses, [question]: brut[question] }
+        : reponses,
+    reponsesVides,
+  );
+};
+
+const sauvegarderReponses = (reponses: ReponsesTestEligibilite): void => {
+  try {
+    sessionStorage.setItem(cleSessionStorage, JSON.stringify(reponses));
+  } catch {
+    // `sessionStorage` indisponible ou plein : le formulaire reste utilisable sans persistance
+  }
+};
+
+export const TestEligibiliteBrisPorteForm = () => {
+  const [reponsesSauvegardees] = useState(chargerReponses);
+
+  const formulaire = useForm({
+    defaultValues: reponsesSauvegardees,
   });
 
-  const setRapportAuLogement = (rapportAuLogement: RapportAuLogementType) =>
-    setTest({
-      avancement: "est_vise",
-      rapportAuLogement,
-    });
+  const reponses = useSelector(formulaire.store, (state) => state.values);
 
-  const setEstVise = (estVise: boolean) =>
-    setTest({
-      avancement: estVise ? "est_vise" : "est_hebergeant",
-      rapportAuLogement: test.rapportAuLogement,
-      estVise,
-    });
+  // Sauvegarde à chaque changement, réinitialisations comprises
+  useEffect(() => sauvegarderReponses(reponses), [reponses]);
+  const decision = calculerDecision(reponses);
+  const derniereEtape = calculerDerniereEtape(reponses);
 
-  const setEstHebergeant = (estHebergeant: boolean) =>
-    setTest({
-      avancement: estHebergeant ? "est_hebergeant" : "a_contacte_assurance",
-      rapportAuLogement: test.rapportAuLogement,
-      estVise: test.estVise,
-      estHebergeant,
-    });
+  // Le défilement n'est déclenché que par une action de l'usager (pas au premier affichage)
+  const refsEtapes = useRef<Partial<Record<Etape, HTMLDivElement | null>>>({});
+  const defilementEnAttente = useRef(false);
 
-  const setAContacteAssurance = (aContacteAssurance: boolean) =>
-    setTest({
-      avancement:
-        test.rapportAuLogement != "locataire"
-          ? "a_contacte_assurance"
-          : "a_contacte_bailleur",
-      rapportAuLogement: test.rapportAuLogement,
-      estVise: test.estVise,
-      estHebergeant: test.estHebergeant,
-      aContacteAssurance,
-    });
-
-  const setAContacteBailleur = (aContacteBailleur: boolean) =>
-    setTest({
-      avancement: "a_contacte_bailleur",
-      rapportAuLogement: test.rapportAuLogement,
-      estVise: test.estVise,
-      estHebergeant: test.estHebergeant,
-      aContacteAssurance: test.aContacteAssurance,
-      aContacteBailleur,
-    });
-
-  const estQuestionVisible = (avancement: LibelleAvancementTest) =>
-    AvancementTest.indexOf(test.avancement) >=
-    AvancementTest.indexOf(avancement);
-
-  const estDecide = useMemo(() => {
-    if (true === test.estVise) {
-      return true;
+  useEffect(() => {
+    if (!defilementEnAttente.current) {
+      return;
     }
+    defilementEnAttente.current = false;
+    refsEtapes.current[derniereEtape]?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [reponses, derniereEtape]);
 
-    if (true === test.estHebergeant) {
-      return true;
-    }
+  const refEtape = (etape: Etape) => (element: HTMLDivElement | null) => {
+    refsEtapes.current[etape] = element;
+  };
 
-    return !!test.rapportAuLogement && test.rapportAuLogement === "locataire"
-      ? test.aContacteBailleur != null
-      : test.aContacteAssurance != null;
-  }, [test]);
+  /** Réinitialise les réponses aux questions qui suivent `question`. */
+  const reinitialiserQuestionsSuivantes = (question: Question) => {
+    questions
+      .slice(questions.indexOf(question) + 1)
+      .forEach((suivante) => formulaire.setFieldValue(suivante, null));
+    defilementEnAttente.current = true;
+  };
 
-  const refQuestionEstVise = useRef<HTMLDivElement>(null);
-  const refQuestionEstHebergeant = useRef<HTMLDivElement>(null);
-  const refQuestionRapportAuLogement = useRef<HTMLDivElement>(null);
-  const refQuestionAContacteAssurance = useRef<HTMLDivElement>(null);
-  const refQuestionAContacteBailleur = useRef<HTMLDivElement>(null);
-  const refDecision = useRef<HTMLDivElement>(null);
+  const recommencer = () => {
+    // Les valeurs par défaut étant celles restaurées, on réinitialise explicitement à vide
+    formulaire.reset(reponsesVides);
+    defilementEnAttente.current = true;
+  };
 
   const { breakpointsValues } = useBreakpointsValuesPx();
-
   const { windowInnerWidth } = useWindowInnerSize();
-
   const isMobile = useMemo(
     () => windowInnerWidth < breakpointsValues.sm,
     [windowInnerWidth, breakpointsValues],
   );
 
-  useEffect(() => {
-    if (estDecide) {
-      refDecision.current?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      if (test.avancement === "rapport_au_logement") {
-        refQuestionRapportAuLogement.current?.scrollIntoView({
-          behavior: "smooth",
-        });
-      }
-
-      if (test.avancement === "est_vise") {
-        refQuestionEstVise.current?.scrollIntoView({ behavior: "smooth" });
-      }
-      if (test.avancement === "est_hebergeant") {
-        refQuestionEstHebergeant.current?.scrollIntoView({
-          behavior: "smooth",
-        });
-      }
-
-      if (test.avancement === "a_contacte_assurance") {
-        refQuestionAContacteAssurance.current?.scrollIntoView({
-          behavior: "smooth",
-        });
-      }
-    }
-  }, [test]);
+  const estBailleur = reponses.rapportAuLogement === "bailleur";
 
   return (
-    <form name="eligibilite-test-form" method="POST">
-      <input type="hidden" name="_token" value={token} />
-      <input
-        type="hidden"
-        name="estIssuAttestation"
-        value={estIssuAttestation.toString()}
-      />
-      <Alert
-        className="fr-mb-2w fr-py-1w"
-        description={
-          <>
-            Si vous avez un compte,{" "}
-            <a className="fr-link" href="/connexion">
-              connectez-vous
-            </a>
-            .
-          </>
-        }
-        severity="info"
-        small
-      />
-
+    <form
+      name="eligibilite-test-form"
+      noValidate
+      onSubmit={(e) => e.preventDefault()}
+    >
       <CallOut title="Avant de remplir le questionnaire">
         Il est important de noter que la victime d’un dommage ne peut obtenir
         des indemnisations distinctes en réparation du même préjudice. Afin de
@@ -199,281 +252,207 @@ export const TestEligibiliteBrisPorteForm = ({
         questions suivantes.
       </CallOut>
 
-      {estQuestionVisible("rapport_au_logement") && (
-        <div className="fr-col-12" ref={refQuestionRapportAuLogement}>
-          <RadioButtons
-            legend="Quel est votre statut par rapport au logement ayant subi le bris de porte ?"
-            orientation={isMobile ? "vertical" : "horizontal"}
-            options={[
-              {
-                label: "Propriétaire occupant",
+      <div className="fr-col-12" ref={refEtape("rapportAuLogement")}>
+        <formulaire.Field
+          name="rapportAuLogement"
+          listeners={{
+            onChange: () =>
+              reinitialiserQuestionsSuivantes("rapportAuLogement"),
+          }}
+        >
+          {(champ) => (
+            <RadioButtons
+              legend="Quel est votre statut par rapport au logement ayant subi le bris de porte ?"
+              orientation={isMobile ? "vertical" : "horizontal"}
+              options={(
+                Object.entries(LibellesRapportAuLogement) as [
+                  RapportAuLogementType,
+                  string,
+                ][]
+              ).map(([valeur, label]) => ({
+                label,
                 nativeInputProps: {
-                  name: "rapportAuLogement",
-                  checked: test.rapportAuLogement === "proprietaire",
-                  value: "PROPRIETAIRE",
-                  onChange: () => setRapportAuLogement("proprietaire"),
+                  name: champ.name,
+                  value: valeur,
+                  checked: champ.state.value === valeur,
+                  onChange: () => champ.handleChange(valeur),
                 },
-              },
-              {
-                label: "Locataire",
-                nativeInputProps: {
-                  name: "rapportAuLogement",
-                  checked: test.rapportAuLogement === "locataire",
-                  value: "LOCATAIRE",
-                  onChange: () => setRapportAuLogement("locataire"),
-                },
-              },
-              {
-                label: "Propriétaire bailleur",
-                nativeInputProps: {
-                  name: "rapportAuLogement",
-                  checked: test.rapportAuLogement === "bailleur",
-                  value: "BAILLEUR",
-                  onChange: () => setRapportAuLogement("bailleur"),
-                },
-              },
-              {
-                label: "Bailleur social",
-                nativeInputProps: {
-                  name: "rapportAuLogement",
-                  checked: test.rapportAuLogement === "bailleur_social",
-                  value: "BAILLEUR_SOCIAL",
-                  onChange: () => setRapportAuLogement("bailleur_social"),
-                },
-              },
-            ]}
-            state="default"
-          />
-        </div>
-      )}
+              }))}
+            />
+          )}
+        </formulaire.Field>
+      </div>
 
-      {estQuestionVisible("est_vise") && (
-        <div className="fr-col-12">
-          <RadioButtons
-            legend={
-              <>
-                {test.rapportAuLogement == "bailleur" ? (
+      {estQuestionVisible("estVise", reponses) && (
+        <div className="fr-col-12" ref={refEtape("estVise")}>
+          <formulaire.Field
+            name="estVise"
+            listeners={{
+              onChange: () => reinitialiserQuestionsSuivantes("estVise"),
+            }}
+          >
+            {(champ) => (
+              <RadioButtons
+                legend={
                   <>
-                    Est-ce que votre locataire était la personne recherchée par
-                  </>
-                ) : (
-                  <>Étiez-vous la personne recherchée par </>
-                )}{" "}
-                <Tooltip
-                  title="La police judiciaire est chargée de constater les infractions
+                    {estBailleur
+                      ? "Est-ce que votre locataire était la personne recherchée par"
+                      : "Étiez-vous la personne recherchée par"}{" "}
+                    <Tooltip
+                      title="La police judiciaire est chargée de constater les infractions
                   pénales, d'en rassembler les preuves, d'en rechercher les auteurs
                   et complices afin de les interpeller et de les déférer à
                   l'autorité judiciaire"
-                  kind="hover"
-                >
-                  <a
-                    className="fr-link"
-                    aria-describedby="tooltip-force-de-l-ordre"
-                    id="link-force-de-l-ordre"
-                    href="#"
-                  >
-                    les forces de l'ordre
-                  </a>
-                </Tooltip>{" "}
-                lors de leur intervention ?
-              </>
-            }
-            orientation="horizontal"
-            options={[
-              {
-                label: "Oui",
-                nativeInputProps: {
-                  name: "estVise",
-                  checked: test.estVise === true,
-                  value: "true",
-                  onChange: () => setEstVise(true),
-                },
-              },
-              {
-                label: "Non",
-                nativeInputProps: {
-                  name: "estVise",
-                  checked: test.estVise === false,
-                  value: "false",
-                  onChange: () => setEstVise(false),
-                },
-              },
-            ]}
-            state="default"
-          />
-        </div>
-      )}
-
-      {estQuestionVisible("est_hebergeant") && (
-        <div className="fr-col-12" ref={refQuestionEstHebergeant}>
-          <RadioButtons
-            legend={
-              test.rapportAuLogement == "bailleur"
-                ? "Est-ce que la personne recherchée par les forces de l'ordre est hébergée par votre locataire ou est son sous-locataire ?"
-                : "Est-ce que la personne recherchée par les forces de l'ordre réside ou est hébergée à votre domicile ?"
-            }
-            orientation="horizontal"
-            options={[
-              {
-                label: "Oui",
-                nativeInputProps: {
-                  name: "estHebergeant",
-                  checked: test.estHebergeant === true,
-                  value: "true",
-                  onChange: () => setEstHebergeant(true),
-                },
-              },
-              {
-                label: "Non",
-                nativeInputProps: {
-                  name: "estHebergeant",
-                  checked: test.estHebergeant === false,
-                  value: "false",
-                  onChange: () => setEstHebergeant(false),
-                },
-              },
-            ]}
-            state="default"
-          />
-        </div>
-      )}
-
-      {estQuestionVisible("a_contacte_assurance") && (
-        <div className="fr-col-12" ref={refQuestionAContacteAssurance}>
-          <RadioButtons
-            legend="Avez-vous pris contact avec votre assurance et obtenu une attestation de non prise en charge du sinistre ?"
-            orientation="horizontal"
-            options={[
-              {
-                label: "Oui",
-                nativeInputProps: {
-                  name: "aContacteAssurance",
-                  checked: test.aContacteAssurance === true,
-                  value: "true",
-                  onChange: () => setAContacteAssurance(true),
-                },
-              },
-              {
-                label: "Non",
-                nativeInputProps: {
-                  name: "aContacteAssurance",
-                  checked: test.aContacteAssurance === false,
-                  value: "false",
-                  onChange: () => setAContacteAssurance(false),
-                },
-              },
-            ]}
-            state="default"
-          />
-        </div>
-      )}
-
-      {estQuestionVisible("a_contacte_bailleur") &&
-        test.rapportAuLogement === "locataire" && (
-          <div className="fr-col-12" ref={refQuestionAContacteBailleur}>
-            <RadioButtons
-              legend="Avez-vous pris contact avec votre bailleur et obtenu une attestation de non prise en charge des réparations ?"
-              orientation="horizontal"
-              options={[
-                {
-                  label: "Oui",
-                  nativeInputProps: {
-                    name: "aContacteBailleur",
-                    checked: test.aContacteBailleur === true,
-                    value: "true",
-                    onChange: () => setAContacteBailleur(true),
-                  },
-                },
-                {
-                  label: "Non",
-                  nativeInputProps: {
-                    name: "aContacteBailleur",
-                    checked: test.aContacteBailleur === false,
-                    value: "false",
-                    onChange: () => setAContacteBailleur(false),
-                  },
-                },
-              ]}
-              state="default"
-            />
-          </div>
-        )}
-      {/* Décisions */}
-      {estDecide && (
-        <div ref={refDecision}>
-          {estDecide &&
-            !test.estVise &&
-            !test.estHebergeant &&
-            test.aContacteAssurance &&
-            (test.rapportAuLogement !== "locataire" ||
-              test.aContacteBailleur) && (
-              <Alert
-                severity="success"
-                title="Vous êtes éligible à l’indemnisation"
-                description={
-                  <p>Vous pouvez déposer votre demande d’indemnisation.</p>
-                }
-              />
-            )}
-
-          {estDecide &&
-            !test.estVise &&
-            !test.estHebergeant &&
-            (!test.aContacteAssurance ||
-              (test.rapportAuLogement === "locataire" &&
-                !test.aContacteBailleur)) && (
-              <Alert
-                severity="warning"
-                title={<>Votre dossier est incomplet</>}
-                description={
-                  <>
-                    {false === test.aContacteAssurance ? (
-                      <>
-                        <p>
-                          Avant de déposer votre demande d'indemnisation,{" "}
-                          <b>
-                            merci de vous rapprocher de votre assurance
-                            habitation dès que possible
-                          </b>
-                          .
-                        </p>
-                        <p>
-                          En cas de refus de prise en charge du sinistre, il est
-                          important de demander une attestation de non prise en
-                          charge.
-                        </p>
-                        {false === test.aContacteBailleur && (
-                          <p>
-                            De plus, nous vous recommandons de{" "}
-                            <b>
-                              prendre contact avec votre bailleur dès que
-                              possible
-                            </b>
-                            , pour obtenir une attestation de non prise en
-                            charge des réparations
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <p>
-                        Avant de déposer votre demande d'indemnisation, merci de{" "}
-                        <b>
-                          prendre contact avec votre bailleur dès que possible
-                        </b>
-                        , pour obtenir une attestation de non prise en charge
-                        des réparations.
-                      </p>
-                    )}
-                    <p>
-                      Une fois tous les éléments rassemblés, vous pourrez
-                      déposer votre demande.
-                    </p>
+                      kind="hover"
+                    >
+                      <a
+                        className="fr-link"
+                        aria-describedby="tooltip-force-de-l-ordre"
+                        id="link-force-de-l-ordre"
+                        href="#"
+                      >
+                        les forces de l'ordre
+                      </a>
+                    </Tooltip>{" "}
+                    lors de leur intervention ?
                   </>
                 }
+                orientation="horizontal"
+                options={optionsOuiNon(champ)}
               />
             )}
+          </formulaire.Field>
+        </div>
+      )}
 
-          {test.estVise && (
+      {estQuestionVisible("estHebergeant", reponses) && (
+        <div className="fr-col-12" ref={refEtape("estHebergeant")}>
+          <formulaire.Field
+            name="estHebergeant"
+            listeners={{
+              onChange: () => reinitialiserQuestionsSuivantes("estHebergeant"),
+            }}
+          >
+            {(champ) => (
+              <RadioButtons
+                legend={
+                  estBailleur
+                    ? "Est-ce que la personne recherchée par les forces de l'ordre est hébergée par votre locataire ou est son sous-locataire ?"
+                    : "Est-ce que la personne recherchée par les forces de l'ordre réside ou est hébergée à votre domicile ?"
+                }
+                orientation="horizontal"
+                options={optionsOuiNon(champ)}
+              />
+            )}
+          </formulaire.Field>
+        </div>
+      )}
+
+      {estQuestionVisible("aContacteAssurance", reponses) && (
+        <div className="fr-col-12" ref={refEtape("aContacteAssurance")}>
+          <formulaire.Field
+            name="aContacteAssurance"
+            listeners={{
+              onChange: () =>
+                reinitialiserQuestionsSuivantes("aContacteAssurance"),
+            }}
+          >
+            {(champ) => (
+              <RadioButtons
+                legend="Avez-vous pris contact avec votre assurance et obtenu une attestation de non prise en charge du sinistre ?"
+                orientation="horizontal"
+                options={optionsOuiNon(champ)}
+              />
+            )}
+          </formulaire.Field>
+        </div>
+      )}
+
+      {estQuestionVisible("aContacteBailleur", reponses) && (
+        <div className="fr-col-12" ref={refEtape("aContacteBailleur")}>
+          <formulaire.Field
+            name="aContacteBailleur"
+            listeners={{
+              onChange: () =>
+                reinitialiserQuestionsSuivantes("aContacteBailleur"),
+            }}
+          >
+            {(champ) => (
+              <RadioButtons
+                legend="Avez-vous pris contact avec votre bailleur et obtenu une attestation de non prise en charge des réparations ?"
+                orientation="horizontal"
+                options={optionsOuiNon(champ)}
+              />
+            )}
+          </formulaire.Field>
+        </div>
+      )}
+
+      {/* Décision (informative, simulée côté client) */}
+      {decision !== null && (
+        <div ref={refEtape("decision")}>
+          {decision === "eligible" && (
+            <Alert
+              severity="success"
+              title="Vous êtes éligible à l’indemnisation"
+              description={
+                <p>Vous pouvez déposer votre demande d’indemnisation.</p>
+              }
+            />
+          )}
+
+          {decision === "incomplet" && (
+            <Alert
+              severity="warning"
+              title={<>Votre dossier est incomplet</>}
+              description={
+                <>
+                  {reponses.aContacteAssurance === false ? (
+                    <>
+                      <p>
+                        Avant de déposer votre demande d'indemnisation,{" "}
+                        <b>
+                          merci de vous rapprocher de votre assurance habitation
+                          dès que possible
+                        </b>
+                        .
+                      </p>
+                      <p>
+                        En cas de refus de prise en charge du sinistre, il est
+                        important de demander une attestation de non prise en
+                        charge.
+                      </p>
+                      {reponses.aContacteBailleur === false && (
+                        <p>
+                          De plus, nous vous recommandons de{" "}
+                          <b>
+                            prendre contact avec votre bailleur dès que possible
+                          </b>
+                          , pour obtenir une attestation de non prise en charge
+                          des réparations
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p>
+                      Avant de déposer votre demande d'indemnisation, merci de{" "}
+                      <b>
+                        prendre contact avec votre bailleur dès que possible
+                      </b>
+                      , pour obtenir une attestation de non prise en charge des
+                      réparations.
+                    </p>
+                  )}
+                  <p>
+                    Une fois tous les éléments rassemblés, vous pourrez déposer
+                    votre demande.
+                  </p>
+                </>
+              }
+            />
+          )}
+
+          {decision === "vise" && (
             <Alert
               severity="error"
               title={
@@ -512,7 +491,7 @@ export const TestEligibiliteBrisPorteForm = ({
             />
           )}
 
-          {test.estHebergeant && (
+          {decision === "heberge" && (
             <Alert
               className="fr-my-3w"
               severity="error"
@@ -537,28 +516,23 @@ export const TestEligibiliteBrisPorteForm = ({
           )}
         </div>
       )}
-      {/* Boutons */}
+
       <ButtonsGroup
         inlineLayoutWhen="always"
         alignment="right"
-        isReverseOrder={true}
         buttons={[
           {
-            disabled: !estDecide,
-            priority:
-              test.estVise || test.estHebergeant ? "secondary" : "primary", // Secondary si pas eligible
-            type: "submit",
-            children: "Créer votre compte",
+            priority: "tertiary no outline",
+            type: "button",
+            children: "Revenir à la page d'accueil",
           },
-          ...(estDecide
-            ? [
-                {
-                  priority: "secondary",
-                  type: "button",
-                  children: "Revenir à la page d'accueil",
-                } as ButtonProps,
-              ]
-            : []),
+          {
+            priority: "secondary",
+            type: "button",
+            disabled: !decision,
+            onClick: recommencer,
+            children: "Recommencer",
+          },
         ]}
       />
     </form>

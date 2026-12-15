@@ -38,8 +38,7 @@
                     title: 'Particulier (personne physique)',
                     titleClass: 'fr-text',
                     url: path('app_homepage_motif', {profil: 'particulier'}),
-                    activate: true,
-                    desc: "Vous agissez à titre personnel pour votre propre situation (logement endommagé, procédure judiciaire trop longue ou bien placé sous scellés)."
+                    description: "Vous agissez à titre personnel pour votre propre situation (logement endommagé, procédure judiciaire trop longue ou bien placé sous scellés)."
                 },
                 {
                     id: 'entreprise',
@@ -47,8 +46,7 @@
                     title: 'Entreprise, organisme ou collectivité (personne morale)',
                     titleClass: 'fr-text',
                     url: path('app_homepage_motif', {profil: 'entreprise'}),
-                    activate: true,
-                    desc: "Vous agissez au nom d'une structure : bailleur (SCI, syndic...), entreprise, association ou organisme public (mairie...)."
+                    description: "Vous agissez au nom d'une structure : bailleur (SCI, syndic...), entreprise, association ou organisme public (mairie...)."
                 },
                 {
                     id: 'avocat',
@@ -56,8 +54,7 @@
                     title: 'Avocat',
                     titleClass: 'fr-text',
                     url: path('app_homepage_motif', {profil: 'avocat'}),
-                    activate: true,
-                    desc: "Vous déposez une demande d'indemnisation au nom et pour le compte d'un ou plusieurs de vos clients."
+                    description: "Vous déposez une demande d'indemnisation au nom et pour le compte d'un ou plusieurs de vos clients."
                 }
             ] %}
             <div class="fr-grid-row fr-grid-row--gutters">
@@ -81,21 +78,17 @@
         {% set tuilesSimulateurs = [
             {
                 id: 'simulateur-bris-de-porte',
-                direction: 'horizontal',
-                title: 'Simulateur - Bris de porte',
-                activate: false,
-                badge: 'Bientôt disponible',
-                desc: "Votre porte a été forcée par erreur lors d'une opération de police ou de gendarmerie ?",
+                title: "Test d'éligibilité - Bris de porte",
+                url: url('bris_porte_tester_eligibilite'),
+                description: "Votre porte a été forcée par erreur lors d'une opération de police ou de gendarmerie ?",
                 detail: 'Vérifier mon éligibilité',
                 icon: 'buildings/house'
             },
             {
                 id: 'simulateur-delai-deraisonnable',
-                direction: 'horizontal',
                 title: 'Simulateur - Délai déraisonnable de justice',
-                activate: false,
                 badge: 'Bientôt disponible',
-                desc: "Vous estimez que la durée de votre procédure devant un tribunal a été anormalement longue ?",
+                description: "Vous estimez que la durée de votre procédure devant un tribunal a été anormalement longue ?",
                 detail: 'Vérifier mon éligibilité',
                 icon: 'institutions/justice'
             }
@@ -116,19 +109,19 @@
                 id: 'etape-1',
                 badge: 'Étape 1',
                 title: 'Créez votre compte personnel sécurisé',
-                desc: "Inscrivez-vous en quelques clics : via <strong>FranceConnect</strong> si vous êtes un particulier, ou avec votre <strong>adresse e-mail</strong> si vous représentez une personne morale (entreprise, association, mairie...) ou un cabinet d'avocat."
+                description: "Inscrivez-vous en quelques clics : via <strong>FranceConnect</strong> si vous êtes un particulier, ou avec votre <strong>adresse e-mail</strong> si vous représentez une personne morale (entreprise, association, mairie...) ou un cabinet d'avocat."
             },
             {
                 id: 'etape-2',
                 badge: 'Étape 2',
                 title: 'Déposez votre demande en ligne',
-                desc: "Depuis votre espace personnel, complétez le formulaire à votre rythme (vous pouvez enregistrer un brouillon) et téléchargez vos justificatifs."
+                description: "Depuis votre espace personnel, complétez le formulaire à votre rythme (vous pouvez enregistrer un brouillon) et téléchargez vos justificatifs."
             },
             {
                 id: 'etape-3',
                 badge: 'Étape 3',
                 title: 'Suivez votre dossier et recevez votre indemnisation',
-                desc: "L'administration étudie votre demande. Vous êtes alerté par e-mail à chaque étape jusqu'à la proposition d'indemnisation et son versement sur votre compte."
+                description: "L'administration étudie votre demande. Vous êtes alerté par e-mail à chaque étape jusqu'à la proposition d'indemnisation et son versement sur votre compte."
             }
         ] %}
         <div class="fr-grid-row fr-grid-row--gutters">
@@ -142,7 +135,7 @@
         {% set alerteAvancezVotreRythme = {
             id: 'avancez-a-votre-rythme',
             title: 'Avancez à votre rythme',
-            desc: "Créer votre espace vous permet de sauvegarder votre dossier en brouillon. Vous pouvez commencer aujourd'hui et ajouter vos documents plus tard."
+            description: "Créer votre espace vous permet de sauvegarder votre dossier en brouillon. Vous pouvez commencer aujourd'hui et ajouter vos documents plus tard."
         } %}
         <div class="fr-mt-6w">
             {% include 'composant/alerte.html.twig' with alerteAvancezVotreRythme only %}

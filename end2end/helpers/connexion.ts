@@ -31,6 +31,13 @@ export const connexionFranceConnect = async (page: Page, identifiant: string): P
     await expect(locatorBoutonFranceConnect).toBeVisible();
     await locatorBoutonFranceConnect.click({timeout: 1000});
 
+    await choisirIdentiteFranceConnect(page, identifiant);
+}
+
+/**
+ * Sur la page du bouchon FranceConnect, choisir l'identité avec laquelle se connecter.
+ */
+export const choisirIdentiteFranceConnect = async (page: Page, identifiant: string): Promise<void> => {
     const locatorBoutonConnexionRequerant = page
         .locator("div.card", {hasText: identifiant})
         .getByText("Connecter");

@@ -1,3 +1,5 @@
+{% set enabled = url|default(false) ? true : false %}
+{% set direction = direction|default('horizontal') %}
 <div class="fr-tile fr-tile--{{ direction }}{{ icon is defined and icon ? '' : ' fr-tile--no-icon' }} fr-enlarge-link" id="{{ id }}">
     <div class="fr-tile__body">
         <div class="fr-tile__content">
@@ -7,15 +9,15 @@
                 </div>
             {% endif %}
             <h3 class="fr-tile__title {{ titleClass is defined and titleClass ? titleClass : '' }}">
-                {% if activate %}
+                {% if enabled %}
                     <a href="{{ url }}">{{ title }}</a>
                 {% else %}
                     <a role="link" aria-disabled="true">{{ title }}</a>
                 {% endif %}
             </h3>
-            {% if desc is defined and desc %}
+            {% if description is defined and description %}
             <p class="fr-tile__desc">
-                {{ desc }}
+                {{ description }}
             </p>
             {% endif %}
             {% if detail is defined and detail %}
