@@ -150,6 +150,8 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
         input: {
           // Espace public
           public: "./src/apps/public/public.tsx",
+          "public/tester_mon_eligibilite":
+            "./src/apps/public/tester_mon_eligibilite.tsx",
           // Espace requérant
           "requerant/dossier/tester_mon_eligibilite":
             "./src/apps/requerant/dossier/tester_mon_eligibilite.tsx",
