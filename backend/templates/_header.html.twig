@@ -71,43 +71,26 @@
 
                         <li class="fr-nav__item">
                             <button id="navigation-1" aria-expanded="false" aria-controls="navigation-bris-de-porte" {% if app.current_route in ['bris_porte_accueil', 'app_category'] %}aria-current="true" {% endif%}type="button" class="fr-nav__btn">
-                                Bris de porte
+                                Nos services
                             </button>
                             <div class="fr-collapse fr-menu" id="navigation-bris-de-porte">
                                 <ul class="fr-menu__list">
                                     <li>
-                                        <a type="link" href="{{ path('bris_porte_accueil') }}#comment-utiliser-notre-service" class="fr-nav__link">
-                                            Comment utiliser notre service en ligne ?
+                                        <a type="link" href="{{ path('bris_porte_accueil') }}" class="fr-nav__link"
+                                           {% if app.current_route in ['bris_porte_accueil_particulier', 'bris_porte_accueil_entreprise', 'bris_porte_accueil_avocat'] %}aria-current="true" {% endif%}
+                                        >
+                                            Bris de porte
                                         </a>
                                     </li>
                                     <li>
-                                        <a type="link" href="{{ path('bris_porte_accueil') }}#conditions-d-indemnisation"
-                                           class="fr-nav__link">
-                                            Les conditions d'indemnisation
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a type="link" href="{{ path('bris_porte_accueil') }}#les-bons-reflexes"
-                                           class="fr-nav__link">
-                                            Les bons réflexes
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a type="link" href="{{ path('bris_porte_accueil') }}#comment-se-passe-le-traitement" class="fr-nav__link">
-                                            Comment se passe le traitement de votre demande d'indemnisation ?
-                                        </a>
+                                        {% if est_prejudice_actif('DELAI') %}
+                                            <a href="/dysfonctionnement/" class="fr-nav__link" {% if (app.current_route|default('')) starts with 'public_dysfonctionnement' %}aria-current="true" {% endif%}>Déni de justice</a>
+                                        {% else %}
+                                            <a class="fr-nav__link" role="link" aria-disabled="true">Déni de justice</a>
+                                        {% endif %}
                                     </li>
                                 </ul>
                             </div>
-                        </li>
-
-                        <li class="fr-nav__item" data-fr-js-navigation-item="true">
-                            {# Même règle que pour les routes `/dysfonctionnement/...` (voir `PublicController`) #}
-                            {% if est_prejudice_actif('DELAI') %}
-                                <a href="/dysfonctionnement/" class="fr-nav__link" {% if (app.current_route|default('')) starts with 'public_dysfonctionnement' %}aria-current="true" {% endif%}>Déni de justice</a>
-                            {% else %}
-                                <a class="fr-nav__link" role="link" aria-disabled="true">Déni de justice</a>
-                            {% endif %}
                         </li>
 
                         <li class="fr-nav__item" data-fr-js-navigation-item="true">

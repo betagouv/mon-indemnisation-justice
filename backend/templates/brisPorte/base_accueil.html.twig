@@ -46,11 +46,24 @@
     </style>
 {% endblock stylesheets %}
 
-{% block containerClasses %}{% endblock containerClasses %}
-
 {% block main %}
     <div class="fr-container">
-        <div class="fr-grid-row fr-grid-row--center fr-encadre fr-my-4w fr-py-5w fr-px-9w">
+        <nav role="navigation" class="fr-breadcrumb" aria-label="vous êtes ici :">
+            <button class="fr-breadcrumb__button" aria-expanded="false" aria-controls="breadcrumb-1">
+                Voir le fil d’Ariane
+            </button>
+            <div class="fr-collapse" id="breadcrumb-1">
+                <ol class="fr-breadcrumb__list">
+                    <li>
+                        <a class="fr-breadcrumb__link" href="{{ url('app_homepage') }}">Accueil</a>
+                    </li>
+                    {% block filAriane %}{% endblock filAriane %}
+                </ol>
+            </div>
+        </nav>
+
+
+        <div class="fr-grid-row fr-grid-row--center fr-encadre fr-my-4w fr-py-2w fr-py-lg-5w fr-px-3w fr-px-lg-9w">
             <section class="fr-col-12">
                 <h2>
                     Votre porte a été endommagée par erreur par les forces de l’ordre au cours d’une opération de police judiciaire ?
