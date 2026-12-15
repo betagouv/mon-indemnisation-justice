@@ -523,7 +523,7 @@ export const TestEligibiliteBrisPorteForm = () => {
         buttons={[
           {
             priority: "tertiary no outline",
-            type: "button",
+            linkProps: { href: "/" },
             children: "Revenir à la page d'accueil",
           },
           {
