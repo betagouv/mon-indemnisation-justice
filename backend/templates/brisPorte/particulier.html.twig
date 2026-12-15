@@ -1,6 +1,15 @@
 {% extends 'brisPorte/base_accueil.html.twig' %}
 
 
+{% block filAriane %}
+    <li>
+        <a class="fr-breadcrumb__link" href="{{ url('app_homepage_motif', { 'profil': 'particulier'}) }}">Particulier</a>
+    </li>
+    <li>
+        <a class="fr-breadcrumb__link" aria-current="page">Bris de porte</a>
+    </li>
+{% endblock filAriane %}
+
 {% block categorie %}
     <div class="fr-alert fr-alert--warning">
         <h3 class="fr-alert__title">Particulier</h3>
