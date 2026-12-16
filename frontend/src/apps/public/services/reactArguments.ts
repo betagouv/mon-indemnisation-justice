@@ -1,5 +1,5 @@
-// Lit le bloc JSON injecté par Symfony dans le HTML initial de la SPA (cf. PublicController::index et
-// templates/public/public.html.twig), pour obtenir les jetons CSRF sans aller-retour réseau dédié.
+// Lit le bloc JSON injecté par Symfony dans le HTML initial de la page, pour obtenir les jetons CSRF sans
+// aller-retour réseau dédié.
 type ReactArguments = {
   jetonsCsrf: Record<string, string>;
 };
