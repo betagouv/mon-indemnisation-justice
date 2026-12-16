@@ -85,7 +85,7 @@ services:
           "-q",
           "-O",
           "/dev/null",
-          "http://localhost:2019/mercure/health/ready",
+          "http://127.0.0.1:2019/mercure/health/ready",
         ]
       timeout: 5s
       retries: 5

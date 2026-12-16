@@ -72,9 +72,9 @@ class HomeControllerTest extends PrejudiceControllerTestCase
     }
 
     /**
-     * ETQ visiteur, sur la page de choix du motif, les tuiles "délai déraisonnable" et "bien sous scellés" sont des
-     * liens actifs si le préjudice correspondant est activé via `MIJ_PREJUDICES_ACTIFS`, et portent le badge
-     * "Bientôt disponible" sinon.
+     * ETQ visiteur, sur la page de choix du motif, les tuiles "délai déraisonnable" et "bien sous scellés" ne sont
+     * jamais des liens actifs (les pages qui suivent ne sont pas construites), et portent le badge "Bientôt
+     * disponible" tant que le préjudice correspondant n'est pas activé via `MIJ_PREJUDICES_ACTIFS`.
      */
     #[DataProvider('prejudicesActifs')]
     public function testTuilesMotifSelonPrejudicesActifs(string $prejudicesActifs, bool $delaiActif, bool $scelleActif): void
@@ -93,12 +93,13 @@ class HomeControllerTest extends PrejudiceControllerTestCase
         $this->assertCount(1, $tuile, "La tuile « $titre » doit être présente");
         $this->assertSame($titre, $tuile->filter('.fr-tile__title a')->text());
 
+        // Les pages qui suivent ne sont pas construites : la tuile n'est jamais un lien actif
+        $this->assertCount(0, $tuile->filter('.fr-tile__title a[href]'), "La tuile « $titre » ne doit pas être un lien actif");
+        $this->assertSame('true', $tuile->filter('.fr-tile__title a')->attr('aria-disabled'));
+
         if ($active) {
-            $this->assertStringStartsWith('/dysfonctionnement', (string) $tuile->filter('.fr-tile__title a')->attr('href'));
             $this->assertCount(0, $tuile->filter('.fr-badge'), "La tuile « $titre » ne doit pas porter de badge");
         } else {
-            $this->assertCount(0, $tuile->filter('.fr-tile__title a[href]'), "La tuile « $titre » ne doit pas être un lien actif");
-            $this->assertSame('true', $tuile->filter('.fr-tile__title a')->attr('aria-disabled'));
             $this->assertSame('Bientôt disponible', $tuile->filter('.fr-badge')->text());
         }
     }
@@ -127,7 +128,7 @@ class HomeControllerTest extends PrejudiceControllerTestCase
 
         $tuile = $crawler->filter('#simulateur-delai-deraisonnable');
         $this->assertCount(1, $tuile);
-        $this->assertSame('Simulateur - Délai déraisonnable de justice', $tuile->filter('.fr-tile__title a')->text());
+        $this->assertSame("Test d'éligibilité - Délai déraisonnable de justice", $tuile->filter('.fr-tile__title a')->text());
 
         if ($delaiActif) {
             $this->assertSame('/delai-deraisonnable/tester-mon-eligibilite', $tuile->filter('.fr-tile__title a')->attr('href'));

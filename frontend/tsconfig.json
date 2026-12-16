@@ -19,7 +19,6 @@
     "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@commonpublic/*": ["./src/apps/public/*"],
       "@common/*": ["./src/common/*"],
       "@fip6/*": ["./src/apps/agent/fip6/*"],
       "@fdo/*": ["./src/apps/agent/fdo/*"]

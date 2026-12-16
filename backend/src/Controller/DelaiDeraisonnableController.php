@@ -10,9 +10,6 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Test d'éligibilité de délai déraisonnable : page Twig montant une application React unique, accessible à un
  * visiteur comme à un requérant connecté.
- *
- * Les routes sont prioritaires sur les routes génériques `/delai-deraisonnable/{extra}` et
- * `/dysfonctionnement/{extra}` de `PublicController`.
  */
 class DelaiDeraisonnableController extends AbstractController
 {
