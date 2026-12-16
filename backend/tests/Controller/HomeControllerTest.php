@@ -63,28 +63,29 @@ class HomeControllerTest extends PrejudiceControllerTestCase
     public static function prejudicesActifs(): array
     {
         return [
-            'aucun préjudice' => ['', false, false],
-            'délai déraisonnable seul' => ['DELAI', true, false],
-            'scellés seuls' => ['SCELLE', false, true],
-            'les deux, avec casse et espaces' => [' delai , Scelle', true, true],
-            'valeur inconnue' => ['inconnu', false, false],
+            'aucun préjudice' => ['', false],
+            'délai déraisonnable seul' => ['DELAI', false],
+            'scellés seuls' => ['SCELLE', true],
+            'les deux, avec casse et espaces' => [' delai , Scelle', true],
+            'valeur inconnue' => ['inconnu', false],
         ];
     }
 
     /**
      * ETQ visiteur, sur la page de choix du motif, les tuiles "délai déraisonnable" et "bien sous scellés" ne sont
-     * jamais des liens actifs (les pages qui suivent ne sont pas construites), et portent le badge "Bientôt
-     * disponible" tant que le préjudice correspondant n'est pas activé via `MIJ_PREJUDICES_ACTIFS`.
+     * jamais des liens actifs (les pages qui suivent ne sont pas construites). La tuile "délai déraisonnable" porte
+     * toujours le badge "Bientôt disponible", celle des scellés tant que le préjudice n'est pas activé via
+     * `MIJ_PREJUDICES_ACTIFS`.
      */
     #[DataProvider('prejudicesActifs')]
-    public function testTuilesMotifSelonPrejudicesActifs(string $prejudicesActifs, bool $delaiActif, bool $scelleActif): void
+    public function testTuilesMotifSelonPrejudicesActifs(string $prejudicesActifs, bool $scelleActif): void
     {
         $this->activerPrejudices($prejudicesActifs);
 
         $crawler = $this->client->request('GET', '/motif/particulier');
         $this->assertResponseIsSuccessful();
 
-        $this->assertTuileMotif($crawler->filter('#deni-de-justice'), 'Un délai déraisonnable de procédure judiciaire', $delaiActif);
+        $this->assertTuileMotif($crawler->filter('#deni-de-justice'), 'Un délai déraisonnable de procédure judiciaire', false);
         $this->assertTuileMotif($crawler->filter('#scelles'), 'Un bien immobilier sous scellés', $scelleActif);
     }
 
