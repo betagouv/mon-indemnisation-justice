@@ -150,7 +150,9 @@ export function TesterMonEligibilite({ connecte }: Props) {
         />
       )}
 
-      {etape === "resultat" && <Resultat onRecommencer={recommencer} />}
+      {etape === "resultat" && (
+        <Resultat connecte={connecte} onRecommencer={recommencer} />
+      )}
     </div>
   );
 }
@@ -368,7 +370,12 @@ function EtapeFormulaireGenerique({
   );
 }
 
-function Resultat({ onRecommencer }: { onRecommencer: () => void }) {
+type ResultatProps = {
+  connecte: boolean;
+  onRecommencer: () => void;
+};
+
+function Resultat({ connecte, onRecommencer }: ResultatProps) {
   const criteres = getCriteres();
   const eligible = criteres.length > 0 && criteres.every((c) => c.rempli);
 
@@ -464,10 +471,18 @@ function Resultat({ onRecommencer }: { onRecommencer: () => void }) {
             onClick: onRecommencer,
             children: "Recommencer le test",
           },
-          {
-            nativeButtonProps: { type: "button", disabled: true },
-            children: "Déposer un dossier",
-          },
+          // Le dépôt de dossier n'est pas proposé à un visiteur non connecté
+          ...(connecte
+            ? [
+                {
+                  nativeButtonProps: {
+                    type: "button" as const,
+                    disabled: true,
+                  },
+                  children: "Déposer un dossier",
+                },
+              ]
+            : []),
         ]}
       />
     </>
