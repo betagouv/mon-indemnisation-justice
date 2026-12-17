@@ -20,6 +20,9 @@
         <env name="CORS_ALLOW_ORIGIN" value="*" force="true"/>
         <!-- Messages asynchrones conservés en mémoire : les tests vérifient leur émission sans RabbitMQ -->
         <env name="MESSENGER_TRANSPORT_DSN" value="in-memory://" force="true"/>
+        <!-- Challenges ALTCHA triviaux, pour que les tests puissent les résoudre rapidement -->
+        <env name="ALTCHA_COUT" value="1" force="true"/>
+        <env name="ALTCHA_COMPTEUR_MAX" value="20" force="true"/>
         <!-- ###- sentry/sentry-symfony ### -->
     </php>
     <testsuites>

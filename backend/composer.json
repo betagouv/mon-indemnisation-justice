@@ -14,6 +14,7 @@
     "ext-openssl": "*",
     "ext-zip": "*",
     "acsiomatic/device-detector-bundle": "dev-main",
+    "altcha-org/altcha": "^2.5",
     "doctrine/dbal": "^4.4",
     "doctrine/doctrine-bundle": "^3.2",
     "doctrine/doctrine-migrations-bundle": "^4.0",

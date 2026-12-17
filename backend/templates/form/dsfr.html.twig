@@ -24,6 +24,25 @@
     </div>
 {% endblock form_row %}
 
+{#
+    Champ anti-robots ALTCHA (`AltchaType`) : le widget porte sa propre case à cocher (requise) et soumet la solution
+    dans un champ caché nommé comme le champ du formulaire.
+#}
+{% block altcha_row %}
+    {%- set en_erreur = errors|length > 0 -%}
+    <div class="fr-input-group{{ en_erreur ? ' fr-input-group--error' }}" data-dsfr-champ>
+        {{ form_widget(form) }}
+        <p class="fr-error-text{{ en_erreur ? '' : ' fr-hidden' }}" id="{{ id }}-erreur">
+            {{- en_erreur ? (errors|first).message -}}
+        </p>
+    </div>
+{% endblock altcha_row %}
+
+{% block altcha_widget %}
+    <altcha-widget name="{{ full_name }}" challenge="{{ url_challenge }}" language="fr-fr"
+                   configuration="{{ {validationMessage: message_validation}|json_encode }}"></altcha-widget>
+{% endblock altcha_widget %}
+
 {# Erreurs globales du formulaire (jeton CSRF invalide notamment) #}
 {% block form_errors %}
     {%- if compound and errors|length > 0 -%}

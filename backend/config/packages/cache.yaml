@@ -5,6 +5,13 @@ services:
       $connOrDsn: '@doctrine.dbal.default_connection'
       $options:
         db_table: '_cache_limitateur_connexion'
+  # Signatures des challenges ALTCHA déjà utilisés (anti-rejeu), partagées entre les instances
+  adapter_altcha:
+    parent: cache.adapter.doctrine_dbal
+    arguments:
+      $connOrDsn: '@doctrine.dbal.default_connection'
+      $options:
+        db_table: '_cache_altcha'
 
 
 framework:
@@ -17,5 +24,7 @@ framework:
         adapter: cache.adapter.filesystem
       limitateur_connexion:
         adapter: 'adapter_limitateur_connexion'
+      cache.altcha:
+        adapter: 'adapter_altcha'
 
 

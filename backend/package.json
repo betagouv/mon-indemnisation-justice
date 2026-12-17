@@ -6,11 +6,12 @@
   "license": "MIT",
   "dependencies": {
     "@gouvfr/dsfr": "^1.14.1",
+    "altcha": "^3.9.0",
     "pdf-lib": "^1.17.1",
     "puppeteer": "^24.18.0",
     "remixicon": "^4.6.0"
   },
   "scripts": {
-    "postinstall": "cp -r ./node_modules/@gouvfr/dsfr/dist public/dsfr; cp -r node_modules/remixicon public/"
+    "postinstall": "cp -r ./node_modules/@gouvfr/dsfr/dist public/dsfr; cp -r node_modules/remixicon public/; mkdir -p public/altcha; cp node_modules/altcha/dist/main/altcha.min.js node_modules/altcha/dist/i18n/fr-fr.js public/altcha/"
   }
 }
