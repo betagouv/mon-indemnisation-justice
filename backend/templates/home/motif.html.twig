@@ -56,14 +56,14 @@
                 {
                     id: 'deni-de-justice',
                     title: 'Un délai déraisonnable de procédure judiciaire',
-                    url: dysfonctionnementDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
-                    badge: dysfonctionnementDisponible ? null : 'Bientôt disponible',
+                    url: dysfonctionnementDisponible ? null : '',
+                    badge: dysfonctionnementDisponible ? 'Bientôt disponible' : 'Bientôt disponible',
                     description: "Procédure anormalement longue devant une juridiction judiciaire",
                 },
                 {
                     id: 'scelles',
                     title: 'Un bien immobilier placé sous scellés',
-                    url: scelleDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
+                    url: scelleDisponible ? null : '',
                     badge: scelleDisponible ? null : 'Bientôt disponible',
                     description: "Propriétaire bailleur qui subit une perte de loyers en raison du placement ous scellés de son bien immobilier.",
                 }

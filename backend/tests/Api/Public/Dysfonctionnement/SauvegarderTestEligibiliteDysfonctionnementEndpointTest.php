@@ -38,8 +38,8 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
 
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
 
-        // L'accès à cet endpoint requiert désormais un usager connecté (cf. PublicController::react()
-        // qui bloque l'accès anonyme au test d'éligibilité) ; on se connecte par défaut pour ne pas
+        // L'accès à cet endpoint requiert un usager connecté (le test d'un visiteur anonyme reste dans son
+        // navigateur) ; on se connecte par défaut pour ne pas
         // dupliquer ce login dans chaque test, sauf celui qui vérifie explicitement le rejet anonyme.
         $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
         $this->client->loginUser($usager, 'requerant');

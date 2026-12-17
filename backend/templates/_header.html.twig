@@ -5,7 +5,7 @@
                 <div class="fr-header__brand fr-enlarge-link">
                     <div class="fr-header__brand-top">
                         <div class="fr-header__logo">
-                            <p class="fr-logo">Ministère<br>justice</p>
+                            <p class="fr-logo">Ministère<br>de la justice</p>
                         </div>
                         {#  Menu mobile #}
                         <div class="fr-header__navbar">
@@ -102,11 +102,10 @@
                         </li>
 
                         <li class="fr-nav__item" data-fr-js-navigation-item="true">
-                            {# Même règle que pour les routes `/dysfonctionnement/...` (voir `PublicController`) #}
                             {% if est_prejudice_actif('DELAI') %}
-                                <a href="/dysfonctionnement/" class="fr-nav__link" {% if (app.current_route|default('')) starts with 'public_dysfonctionnement' %}aria-current="true" {% endif%}>Déni de justice</a>
+                                <a class="fr-nav__link" aria-disabled="true">Délai déraisonnable de justice</a>
                             {% else %}
-                                <a class="fr-nav__link" role="link" aria-disabled="true">Déni de justice</a>
+                                <a class="fr-nav__link" role="link" aria-disabled="true">Délai déraisonnable de justice</a>
                             {% endif %}
                         </li>
 
