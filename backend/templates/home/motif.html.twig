@@ -4,11 +4,16 @@
 
 {% block main %}
     <div class="fr-container fr-my-3w">
+        {% set labelFilAriane = {
+            'particulier': 'particulier',
+            'entreprise': 'entreprise, organisme ou collectivité',
+            'avocat': 'avocat'
+        } %}
         {% set filAriane = {
             id: 'motif',
             items: [
                 {label: 'Accueil', url: path('app_homepage')},
-                {label: 'Motif de la demande'}
+                {label: 'Demande en tant que '~labelFilAriane[profil] }
             ]
         } %}
         {% include 'composant/breadcrumb.html.twig' with filAriane only %}
@@ -36,31 +41,31 @@
     </div>
 
     <div class="fr-background-alt--blue-cumulus fr-mb-6w">
-        <div class="fr-container fr-py-6w">
+        <div class="fr-container fr-py-3w">
             <h2 class="fr-h6">Quel est le motif de votre demande ?</h2>
 
-            <p>Choisissez le motif de votre demande pour voir la liste des pièces à préparer et accéder à votre espace personnel.</p>
+            <p>Créez votre compte ou accéder à votre espace personnel.</p>
 
             {% set tiles = [
                 {
                     id: 'bris-de-porte',
-                    title: 'Un bris de porte',
+                    title: 'Un bris de porte ou tout autre dégat matériel',
                     url: path('bris_porte_accueil', {profil: profil}),
-                    description: "Porte ou local forcé par erreur lors d'une opération de police ou de gendarmerie.",
+                    description: "Dommage matériel causé par erreur lors d'une opération de police judiciaire (exemple: perquisition judiciaire)",
                 },
                 {
                     id: 'deni-de-justice',
                     title: 'Un délai déraisonnable de procédure judiciaire',
                     url: dysfonctionnementDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
                     badge: dysfonctionnementDisponible ? null : 'Bientôt disponible',
-                    description: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
+                    description: "Procédure anormalement longue devant une juridiction judiciaire",
                 },
                 {
                     id: 'scelles',
-                    title: 'Un bien immobilier sous scellés',
+                    title: 'Un bien immobilier placé sous scellés',
                     url: scelleDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
                     badge: scelleDisponible ? null : 'Bientôt disponible',
-                    description: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
+                    description: "Propriétaire bailleur qui subit une perte de loyers en raison du placement ous scellés de son bien immobilier.",
                 }
             ] %}
             <div class="fr-grid-row fr-grid-row--gutters">
