@@ -34,5 +34,12 @@
         // Validation à la sortie du champ ; l'erreur est masquée dès que la valeur est modifiée
         formulaire.addEventListener('focusout', (e) => e.target.willValidate && valider(e.target));
         formulaire.addEventListener('input', (e) => e.target.getAttribute('aria-invalid') === 'true' && marquer(e.target, ''));
+        // Widget ALTCHA : sa case est cochée par le widget lui-même (sans évènement `input`) une fois la vérification réussie
+        for (const widget of formulaire.querySelectorAll('altcha-widget')) {
+            widget.addEventListener('verified', () => {
+                const caseACocher = widget.querySelector('input[type="checkbox"]');
+                if (caseACocher) marquer(caseACocher, '');
+            });
+        }
     }
 </script>
