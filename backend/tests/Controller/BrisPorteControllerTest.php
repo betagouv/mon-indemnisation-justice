@@ -269,14 +269,59 @@ class BrisPorteControllerTest extends WebTestCase
         $this->soumettreNousContacter(self::donneesNousContacterValides());
 
         $this->assertResponseRedirects('/bris-de-porte/nous-contacter', 302);
-        $this->assertEmailCount(1);
-        $courriel = $this->getMailerMessage();
-        $this->assertEmailAddressContains($courriel, 'To', 'equipe@mon-indemnisation.anje-justice.dev');
-        $this->assertEmailAddressContains($courriel, 'Reply-To', 'camille.martin@courriel.fr');
-        $this->assertEmailHtmlBodyContains($courriel, '12 rue de la Paix, 75002 Paris');
+        $this->assertEmailCount(2);
+        $miseEnRelation = $this->getMailerMessage(0);
+        $this->assertEmailAddressContains($miseEnRelation, 'To', 'equipe@mon-indemnisation.anje-justice.dev');
+        $this->assertEmailAddressContains($miseEnRelation, 'Reply-To', 'camille.martin@courriel.fr');
+        $this->assertEmailHtmlBodyContains($miseEnRelation, '12 rue de la Paix, 75002 Paris');
+        $this->assertEmailAddressContains($this->getMailerMessage(1), 'To', 'camille.martin@courriel.fr');
 
         $this->client->followRedirect();
         $this->assertSelectorTextContains('.fr-alert--success', 'Votre message a bien été envoyé');
+        $this->assertSelectorNotExists('form[data-validation-dsfr]');
+    }
+
+    /**
+     * ETQ visiteur ayant déjà envoyé un message, la confirmation reste affichée et aucun nouvel envoi n'est possible.
+     */
+    public function testNousContacterDejaEnvoye(): void
+    {
+        $this->soumettreNousContacter(self::donneesNousContacterValides());
+
+        // La confirmation persiste (ce n'est pas un message flash)
+        $this->client->request('GET', '/bris-de-porte/nous-contacter');
+        $this->client->request('GET', '/bris-de-porte/nous-contacter');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.fr-alert--success', 'Votre message a bien été envoyé');
+        $this->assertSelectorNotExists('form[data-validation-dsfr]');
+
+        // Une nouvelle soumission est ignorée
+        $this->client->request('POST', '/bris-de-porte/nous-contacter', self::donneesNousContacterValides());
+        $this->assertResponseIsSuccessful();
+        $this->assertEmailCount(0);
+    }
+
+    /**
+     * ETQ visiteur ayant déjà envoyé un message, repasser par la page d'accueil de ma catégorie me permet d'en écrire un nouveau.
+     */
+    #[DataProvider('donneesAccueilsCategories')]
+    public function testNousContacterApresAccueil(string $accueil): void
+    {
+        $this->soumettreNousContacter(self::donneesNousContacterValides());
+
+        $this->client->request('GET', $accueil);
+        $this->client->request('GET', '/bris-de-porte/nous-contacter');
+        $this->assertSelectorExists('form[data-validation-dsfr]');
+        $this->assertSelectorNotExists('.fr-alert--success');
+    }
+
+    public static function donneesAccueilsCategories(): array
+    {
+        return [
+            'particulier' => ['/bris-de-porte/particulier'],
+            'entreprise' => ['/bris-de-porte/entreprise'],
+            'avocat' => ['/bris-de-porte/avocat'],
+        ];
     }
 
     /**

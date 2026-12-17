@@ -1,7 +1,5 @@
 {% extends 'base.html.twig' %}
 
-{% form_theme form 'form/dsfr.html.twig' %}
-
 {% block title %}Bris de porte : nous contacter{% endblock %}
 
 {% block stylesheets %}
@@ -32,54 +30,58 @@
             <div class="fr-col-12">
                 <h1>Nous contacter</h1>
 
-                {% for message in app.flashes('success') %}
+                {% if message_envoye %}
                     <div class="fr-alert fr-alert--success fr-mb-3w" role="status">
-                        <p>{{ message }}</p>
+                        <p>Votre message a bien été envoyé. Notre équipe reviendra vers vous dans les meilleurs délais.</p>
                     </div>
-                {% endfor %}
+                {% else %}
+                    {% form_theme form 'form/dsfr.html.twig' %}
 
-                <p>
-                    Pour déposer votre dossier, il faut une déclaration des forces de l’ordre.Vous ne l’avez pas ? Ce
-                    n’est
-                    pas grave. Nous pouvons la demander pour vous. Remplissez ce petit formulaire. Cela prend 2 minutes.
-                </p>
-                <p class="fr-text--sm fr-mb-3w">Tous les champs sont obligatoires.</p>
+                    <p>
+                        Pour déposer votre dossier, il faut une déclaration des forces de l’ordre.Vous ne l’avez pas ? Ce
+                        n’est
+                        pas grave. Nous pouvons la demander pour vous. Remplissez ce petit formulaire. Cela prend 2 minutes.
+                    </p>
+                    <p class="fr-text--sm fr-mb-3w">Tous les champs sont obligatoires.</p>
 
-                {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-validation-dsfr': ''}}) }}
-                {{ form_errors(form) }}
+                    {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-validation-dsfr': ''}}) }}
+                    {{ form_errors(form) }}
 
-                <fieldset class="fr-fieldset">
-                    <legend class="fr-fieldset__legend">Formulaire de contact</legend>
-                    <div class="fr-fieldset__element">
-                        <div class="fr-grid-row fr-grid-row--gutters">
-                            <div class="fr-col-12 fr-col-md-4">{{ form_row(form.dateIntervention) }}</div>
-                            <div class="fr-col-12 fr-col-md-8">{{ form_row(form.adresseIntervention) }}</div>
+                    <fieldset class="fr-fieldset">
+                        <legend class="fr-fieldset__legend">Formulaire de contact</legend>
+                        <div class="fr-fieldset__element">
+                            <div class="fr-grid-row fr-grid-row--gutters">
+                                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.dateIntervention) }}</div>
+                                <div class="fr-col-12 fr-col-md-8">{{ form_row(form.adresseIntervention) }}</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="fr-fieldset__element">
-                        <div class="fr-grid-row fr-grid-row--gutters">
-                            <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.nom) }}</div>
-                            <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.prenom) }}</div>
-                            <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.courriel) }}</div>
-                            <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.telephone) }}</div>
+                        <div class="fr-fieldset__element">
+                            <div class="fr-grid-row fr-grid-row--gutters">
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.nom) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.prenom) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.courriel) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.telephone) }}</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="fr-fieldset__element">{{ form_row(form.message) }}</div>
-                </fieldset>
+                        <div class="fr-fieldset__element">{{ form_row(form.message) }}</div>
+                    </fieldset>
 
-                <p class="fr-my-3v fr-text--sm">
-                    Après l’envoi, notre réponse peut prendre jusqu’à 7 jours ouvrés. Merci de ne remplir le formulaire
-                    qu’une seule fois.
-                </p>
+                    <p class="fr-my-3v fr-text--sm">
+                        Après l’envoi, notre réponse peut prendre jusqu’à 7 jours ouvrés. Merci de ne remplir le formulaire
+                        qu’une seule fois.
+                    </p>
 
-                <button type="submit" class="fr-btn">Envoyer</button>
+                    <button type="submit" class="fr-btn">Envoyer</button>
 
-                {{ form_end(form) }}
+                    {{ form_end(form) }}
+                {% endif %}
             </div>
         </div>
     </div>
 {% endblock main %}
 
 {% block javascripts %}
-    {{ include('form/_validation_dsfr.html.twig') }}
+    {% if not message_envoye %}
+        {{ include('form/_validation_dsfr.html.twig') }}
+    {% endif %}
 {% endblock javascripts %}
