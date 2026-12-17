@@ -1,0 +1,25 @@
+{% extends 'email/base_email.html.twig' %}
+
+{% block entete %}
+    <b>Bris de porte : nouvelle demande de contact</b>
+{% endblock entete %}
+
+{% block contenu %}
+    Bonjour,
+    <br/>
+    <br/>
+    Une demande de contact a été envoyée depuis le formulaire « Nous contacter » de la page bris de porte.
+    Vous pouvez répondre directement à ce courriel pour écrire à l'usager.
+    <br/>
+    <br/>
+    <b>Date de l'intervention :</b> {{ demande.dateIntervention|date('d/m/Y') }}<br/>
+    <b>Adresse de l'intervention :</b> {{ demande.adresseIntervention }}<br/>
+    <br/>
+    <b>Nom :</b> {{ demande.nom }}<br/>
+    <b>Prénom :</b> {{ demande.prenom }}<br/>
+    <b>Adresse électronique :</b> <a href="mailto:{{ demande.courriel }}">{{ demande.courriel }}</a><br/>
+    <b>Téléphone :</b> {{ demande.telephone }}<br/>
+    <br/>
+    <b>Message :</b><br/>
+    {{ demande.message|nl2br }}
+{% endblock contenu %}
