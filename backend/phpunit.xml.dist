@@ -23,6 +23,8 @@
         <!-- Challenges ALTCHA triviaux, pour que les tests puissent les résoudre rapidement -->
         <env name="ALTCHA_COUT" value="1" force="true"/>
         <env name="ALTCHA_COMPTEUR_MAX" value="20" force="true"/>
+        <!-- Adresse courriel de contact -->
+        <env name="MIJ_COURRIEL_CONTACT" value="contact@mij.test" />
         <!-- ###- sentry/sentry-symfony ### -->
     </php>
     <testsuites>

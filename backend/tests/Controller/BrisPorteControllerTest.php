@@ -276,7 +276,7 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertResponseRedirects('/bris-de-porte/nous-contacter', 302);
         $this->assertEmailCount(2);
         $miseEnRelation = $this->getMailerMessage(0);
-        $this->assertEmailAddressContains($miseEnRelation, 'To', self::getContainer()->getParameter('PRECONTENTIEUX_COURRIEL_EQUIPE'));
+        $this->assertEmailAddressContains($miseEnRelation, 'To', 'contact@mij.test');
         $this->assertEmailAddressContains($miseEnRelation, 'Reply-To', 'camille.martin@courriel.fr');
         $this->assertEmailHtmlBodyContains($miseEnRelation, '12 rue de la Paix, 75002 Paris');
         $this->assertEmailAddressContains($this->getMailerMessage(1), 'To', 'camille.martin@courriel.fr');
