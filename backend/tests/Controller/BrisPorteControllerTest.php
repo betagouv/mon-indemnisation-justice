@@ -261,6 +261,57 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertSame($courriel, $this->getDeclaration($reference)->getDossier()?->getUsager()->getCourriel());
     }
 
+    /**
+     * ETQ visiteur, une demande de contact valide est envoyée par courriel à l'équipe, avec mon adresse en réponse.
+     */
+    public function testNousContacterOk(): void
+    {
+        $this->soumettreNousContacter(self::donneesNousContacterValides());
+
+        $this->assertResponseRedirects('/bris-de-porte/nous-contacter', 302);
+        $this->assertEmailCount(1);
+        $courriel = $this->getMailerMessage();
+        $this->assertEmailAddressContains($courriel, 'To', 'equipe@mon-indemnisation.anje-justice.dev');
+        $this->assertEmailAddressContains($courriel, 'Reply-To', 'camille.martin@courriel.fr');
+        $this->assertEmailHtmlBodyContains($courriel, '12 rue de la Paix, 75002 Paris');
+
+        $this->client->followRedirect();
+        $this->assertSelectorTextContains('.fr-alert--success', 'Votre message a bien été envoyé');
+    }
+
+    /**
+     * ETQ visiteur, une demande de contact invalide ré-affiche le formulaire avec l'erreur DSFR sur le bon champ, sans envoi.
+     */
+    #[DataProvider('donneesNousContacterKo')]
+    public function testNousContacterKo(array $donnees, string $champEnErreur, bool $jetonValide = true): void
+    {
+        $this->soumettreNousContacter([...self::donneesNousContacterValides(), ...$donnees], $jetonValide);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertEmailCount(0);
+        if ('formulaire' === $champEnErreur) {
+            $this->assertSelectorExists('form .fr-alert--error');
+        } else {
+            $this->assertSelectorExists(".fr-input-group--error #{$champEnErreur}.fr-input--error");
+            $this->assertNotEmpty(trim($this->client->getCrawler()->filter("#{$champEnErreur}-erreur")->text()));
+        }
+    }
+
+    public static function donneesNousContacterKo(): array
+    {
+        return [
+            'date_vide' => [['dateIntervention' => ''], 'dateIntervention'],
+            'date_future' => [['dateIntervention' => new \DateTimeImmutable('+1 week')->format('Y-m-d')], 'dateIntervention'],
+            'adresse_vide' => [['adresseIntervention' => ''], 'adresseIntervention'],
+            'nom_vide' => [['nom' => ''], 'nom'],
+            'prenom_vide' => [['prenom' => ''], 'prenom'],
+            'courriel_invalide' => [['courriel' => 'pas-un-courriel'], 'courriel'],
+            'telephone_invalide' => [['telephone' => '12345'], 'telephone'],
+            'message_trop_court' => [['message' => 'Trop court'], 'message'],
+            'jeton_csrf_invalide' => [[], 'formulaire', false],
+        ];
+    }
+
     protected function getDeclaration(string $reference): DeclarationFDOBrisPorte
     {
         $declaration = $this->em->getRepository(DeclarationFDOBrisPorte::class)->findOneBy(['reference' => $reference]);
@@ -302,5 +353,29 @@ class BrisPorteControllerTest extends WebTestCase
     protected function getReactArgs(): array
     {
         return json_decode(trim($this->client->getCrawler()->filter('#react-arguments')->first()->text()), true);
+    }
+
+    protected static function donneesNousContacterValides(): array
+    {
+        return [
+            'dateIntervention' => new \DateTimeImmutable('-3 days')->format('Y-m-d'),
+            'adresseIntervention' => '12 rue de la Paix, 75002 Paris',
+            'nom' => 'Martin',
+            'prenom' => 'Camille',
+            'courriel' => 'camille.martin@courriel.fr',
+            'telephone' => '06 12 34 56 78',
+            'message' => "Ma porte a été enfoncée lors d'une perquisition à la mauvaise adresse.",
+        ];
+    }
+
+    /**
+     * Affiche le formulaire de contact (pour obtenir le jeton CSRF), puis le soumet avec les données fournies.
+     */
+    protected function soumettreNousContacter(array $donnees, bool $jetonValide = true): void
+    {
+        $crawler = $this->client->request('GET', '/bris-de-porte/nous-contacter');
+        $jeton = $jetonValide ? $crawler->filter('input[name="_token"]')->attr('value') : 'jeton-invalide';
+
+        $this->client->request('POST', '/bris-de-porte/nous-contacter', ['_token' => $jeton, ...$donnees]);
     }
 }
