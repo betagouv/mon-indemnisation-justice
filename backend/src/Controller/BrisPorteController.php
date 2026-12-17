@@ -32,6 +32,12 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 #[Route('/bris-de-porte')]
 class BrisPorteController extends AbstractController
 {
+    /**
+     * Marque si un message de contact a déjà été envoyé au cours de la session. Ce marqueur est retiré quand l'usager
+     * consulte la page de bris de porte à nouveau.
+     */
+    public const string SESSION_MESSAGE_CONTACT_ENVOYE = 'bris_porte_message_contact_envoye';
+
     public function __construct(
         #[Autowire(service: 'oidc_client_france_connect')]
         protected readonly OidcClient $oidcClientFranceConnect,
@@ -46,20 +52,26 @@ class BrisPorteController extends AbstractController
     }
 
     #[Route('/particulier', name: 'bris_porte_accueil_particulier')]
-    public function accueilParticulier(): Response
+    public function accueilParticulier(Request $request): Response
     {
+        $this->autoriserNouveauMessageContact($request);
+
         return $this->render('brisPorte/particulier.html.twig');
     }
 
     #[Route('/entreprise', name: 'bris_porte_accueil_entreprise')]
-    public function accueilEntreprise(): Response
+    public function accueilEntreprise(Request $request): Response
     {
+        $this->autoriserNouveauMessageContact($request);
+
         return $this->render('brisPorte/entreprise.html.twig');
     }
 
     #[Route('/avocat', name: 'bris_porte_accueil_avocat')]
-    public function accueilAvocat(): Response
+    public function accueilAvocat(Request $request): Response
     {
+        $this->autoriserNouveauMessageContact($request);
+
         return $this->render('brisPorte/avocat.html.twig');
     }
 
@@ -70,6 +82,11 @@ class BrisPorteController extends AbstractController
         #[Autowire(env: 'PRECONTENTIEUX_COURRIEL_EQUIPE')]
         string $courrielEquipe,
     ): Response {
+        // Un message a déjà été envoyé durant cette session : seule la confirmation est affichée
+        if ($request->getSession()->get(self::SESSION_MESSAGE_CONTACT_ENVOYE, false)) {
+            return $this->render('brisPorte/nous_contacter.html.twig', ['message_envoye' => true]);
+        }
+
         $formulaire = $this->createForm(DemandeContactBrisPorteType::class, new DemandeContactBrisPorte());
         $formulaire->handleRequest($request);
 
@@ -92,13 +109,13 @@ class BrisPorteController extends AbstractController
                 ->htmlTemplate('email/bris_porte_contact_message_recu.html.twig', ['demande' => $demande])
                 ->send();
 
-            $this->addFlash('success', 'Votre message a bien été envoyé. Notre équipe reviendra vers vous dans les meilleurs délais.');
+            $request->getSession()->set(self::SESSION_MESSAGE_CONTACT_ENVOYE, true);
 
             return $this->redirectToRoute('bris_porte_nous_contacter');
         }
 
         // Un formulaire soumis mais invalide est automatiquement rendu avec le statut 422
-        return $this->render('brisPorte/nous_contacter.html.twig', ['form' => $formulaire]);
+        return $this->render('brisPorte/nous_contacter.html.twig', ['form' => $formulaire, 'message_envoye' => false]);
     }
 
     #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]
@@ -303,6 +320,14 @@ class BrisPorteController extends AbstractController
         return $this->render('brisPorte/finaliser_la_creation.html.twig', [
             'email' => $usager->getCourriel(),
         ]);
+    }
+
+    /**
+     * Retire le marqueur d'envoi d'un message de contact : le formulaire « Nous contacter » est de nouveau proposé.
+     */
+    protected function autoriserNouveauMessageContact(Request $request): void
+    {
+        $request->getSession()->remove(self::SESSION_MESSAGE_CONTACT_ENVOYE);
     }
 
     /**
