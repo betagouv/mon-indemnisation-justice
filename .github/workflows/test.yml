@@ -245,6 +245,7 @@ jobs:
       APP_DEBUG: false
       DATABASE_URL: pgsql://precontentieux:precontentieux@localhost:5432/precontest?serverVersion=15
       PRECONTENTIEUX_COURRIEL_EQUIPE: equipe@precontentieux.anje-justice.test
+      MIJ_COURRIEL_CONTACT: contact@mij.test
       COMPOSER_ALLOW_SUPERUSER: 1
       BASE_URL: precontentieux.test
       MAILER_FROM: ne-pas-repondre@precontentieux.test
