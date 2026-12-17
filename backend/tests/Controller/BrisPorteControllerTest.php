@@ -2,6 +2,11 @@
 
 namespace MonIndemnisationJustice\Tests\Controller;
 
+use AltchaOrg\Altcha\Algorithm\Pbkdf2;
+use AltchaOrg\Altcha\Altcha;
+use AltchaOrg\Altcha\Challenge;
+use AltchaOrg\Altcha\Payload;
+use AltchaOrg\Altcha\SolveChallengeOptions;
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Controller\BrisPorteController;
 use MonIndemnisationJustice\DataFixtures\FDOFixture;
@@ -271,7 +276,7 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertResponseRedirects('/bris-de-porte/nous-contacter', 302);
         $this->assertEmailCount(2);
         $miseEnRelation = $this->getMailerMessage(0);
-        $this->assertEmailAddressContains($miseEnRelation, 'To', 'equipe@mon-indemnisation.anje-justice.dev');
+        $this->assertEmailAddressContains($miseEnRelation, 'To', self::getContainer()->getParameter('PRECONTENTIEUX_COURRIEL_EQUIPE'));
         $this->assertEmailAddressContains($miseEnRelation, 'Reply-To', 'camille.martin@courriel.fr');
         $this->assertEmailHtmlBodyContains($miseEnRelation, '12 rue de la Paix, 75002 Paris');
         $this->assertEmailAddressContains($this->getMailerMessage(1), 'To', 'camille.martin@courriel.fr');
@@ -336,6 +341,9 @@ class BrisPorteControllerTest extends WebTestCase
         $this->assertEmailCount(0);
         if ('formulaire' === $champEnErreur) {
             $this->assertSelectorExists('form .fr-alert--error');
+        } elseif ('altcha' === $champEnErreur) {
+            $this->assertSelectorExists('.fr-input-group--error altcha-widget');
+            $this->assertSelectorTextContains('#altcha-erreur', 'Veuillez confirmer que vous n’êtes pas un robot');
         } else {
             $this->assertSelectorExists(".fr-input-group--error #{$champEnErreur}.fr-input--error");
             $this->assertNotEmpty(trim($this->client->getCrawler()->filter("#{$champEnErreur}-erreur")->text()));
@@ -354,7 +362,41 @@ class BrisPorteControllerTest extends WebTestCase
             'telephone_invalide' => [['telephone' => '12345'], 'telephone'],
             'message_trop_court' => [['message' => 'Trop court'], 'message'],
             'jeton_csrf_invalide' => [[], 'formulaire', false],
+            'altcha_absent' => [['altcha' => ''], 'altcha'],
+            'altcha_invalide' => [['altcha' => base64_encode('{"challenge":{},"solution":{}}')], 'altcha'],
         ];
+    }
+
+    /**
+     * ETQ robot, une solution ALTCHA déjà utilisée ne permet pas d'envoyer un nouveau message.
+     */
+    public function testNousContacterKoAltchaRejoue(): void
+    {
+        $altcha = $this->resoudreAltcha();
+        $this->soumettreNousContacter([...self::donneesNousContacterValides(), 'altcha' => $altcha]);
+        $this->assertResponseRedirects('/bris-de-porte/nous-contacter', 302);
+
+        // Le marqueur d'envoi est retiré, mais la solution, elle, a été consommée
+        $this->client->request('GET', '/bris-de-porte/particulier');
+        $this->soumettreNousContacter([...self::donneesNousContacterValides(), 'altcha' => $altcha]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('#altcha-erreur', 'Veuillez confirmer que vous n’êtes pas un robot');
+    }
+
+    /**
+     * Le challenge ALTCHA est signé et expire.
+     */
+    public function testChallengeAltcha(): void
+    {
+        $this->client->request('GET', '/api/public/altcha/challenge');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        $challenge = json_decode($this->client->getResponse()->getContent(), true);
+        $this->assertNotEmpty($challenge['signature']);
+        $this->assertSame('PBKDF2/SHA-256', $challenge['parameters']['algorithm']);
+        $this->assertGreaterThan(time(), $challenge['parameters']['expiresAt']);
     }
 
     protected function getDeclaration(string $reference): DeclarationFDOBrisPorte
@@ -419,8 +461,26 @@ class BrisPorteControllerTest extends WebTestCase
     protected function soumettreNousContacter(array $donnees, bool $jetonValide = true): void
     {
         $crawler = $this->client->request('GET', '/bris-de-porte/nous-contacter');
+        $this->assertSelectorExists('altcha-widget[name="altcha"][challenge="/api/public/altcha/challenge"]');
         $jeton = $jetonValide ? $crawler->filter('input[name="_token"]')->attr('value') : 'jeton-invalide';
 
-        $this->client->request('POST', '/bris-de-porte/nous-contacter', ['_token' => $jeton, ...$donnees]);
+        $this->client->request('POST', '/bris-de-porte/nous-contacter', [
+            '_token' => $jeton,
+            'altcha' => \array_key_exists('altcha', $donnees) ? null : $this->resoudreAltcha(),
+            ...$donnees,
+        ]);
+    }
+
+    /**
+     * Résout un challenge ALTCHA (rendu trivial en environnement de test, cf. `phpunit.xml.dist`) comme le ferait le
+     * widget, et renvoie la charge utile à soumettre.
+     */
+    protected function resoudreAltcha(): string
+    {
+        $this->client->request('GET', '/api/public/altcha/challenge');
+        $challenge = Challenge::fromArray(json_decode($this->client->getResponse()->getContent(), true));
+        $solution = new Altcha()->solveChallenge(new SolveChallengeOptions(algorithm: new Pbkdf2(), challenge: $challenge));
+
+        return new Payload($challenge, $solution)->toBase64();
     }
 }

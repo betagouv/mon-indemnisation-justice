@@ -6,6 +6,9 @@
 parameters:
   # Domaine de l'application de signature LegalySpace (iframe), autorisé dans la CSP `frame-src`
   env(LEGALYSPACE_BASE_APP_URI): 'https://esign.legalyspace.com'
+  # Difficulté des challenges ALTCHA (PBKDF2) : nombre d'itérations par essai, et nombre maximal d'essais
+  env(ALTCHA_COUT): '5000'
+  env(ALTCHA_COMPTEUR_MAX): '10000'
 
 services:
   # default configuration for services in *this* file

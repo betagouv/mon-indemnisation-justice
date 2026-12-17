@@ -3,6 +3,7 @@
 namespace MonIndemnisationJustice\Forms;
 
 use MonIndemnisationJustice\Dto\DemandeContactBrisPorte;
+use MonIndemnisationJustice\Forms\Type\AltchaType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -77,6 +78,7 @@ class DemandeContactBrisPorteType extends AbstractType
                 'label' => 'Expliquez-nous les faits',
                 'empty_data' => '',
                 'attr' => ['minlength' => 20, 'maxlength' => 5000, 'rows' => 8],
-            ]);
+            ])
+            ->add('altcha', AltchaType::class);
     }
 }

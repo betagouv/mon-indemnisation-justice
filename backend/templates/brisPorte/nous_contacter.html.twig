@@ -64,6 +64,7 @@
                             </div>
                         </div>
                         <div class="fr-fieldset__element">{{ form_row(form.message) }}</div>
+                        <div class="fr-fieldset__element">{{ form_row(form.altcha) }}</div>
                     </fieldset>
 
                     <p class="fr-my-3v fr-text--sm">
@@ -82,6 +83,7 @@
 
 {% block javascripts %}
     {% if not message_envoye %}
+        {{ include('form/_altcha.html.twig') }}
         {{ include('form/_validation_dsfr.html.twig') }}
     {% endif %}
 {% endblock javascripts %}
