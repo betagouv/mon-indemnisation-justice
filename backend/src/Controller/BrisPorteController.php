@@ -79,8 +79,8 @@ class BrisPorteController extends AbstractController
     public function nousContacter(
         Request $request,
         Mailer $mailer,
-        #[Autowire(env: 'PRECONTENTIEUX_COURRIEL_EQUIPE')]
-        string $courrielEquipe,
+        #[Autowire(env: 'MIJ_COURRIEL_CONTACT')]
+        string $adresseCourrielContact,
     ): Response {
         // Un message a déjà été envoyé durant cette session : seule la confirmation est affichée
         if ($request->getSession()->get(self::SESSION_MESSAGE_CONTACT_ENVOYE, false)) {
@@ -96,7 +96,7 @@ class BrisPorteController extends AbstractController
 
             // Envoi du courriel de mise en relation
             $mailer
-                ->to($courrielEquipe)
+                ->to($adresseCourrielContact)
                 ->replyTo($demande->courriel, "{$demande->prenom} {$demande->nom}")
                 ->subject('Mon Indemnisation Justice : demande de contact pour bris de porte')
                 ->htmlTemplate('email/bris_porte_contact_mise_en_relation.html.twig', ['demande' => $demande])

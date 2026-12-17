@@ -124,6 +124,7 @@ services:
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
       - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
+      - MIJ_COURRIEL_CONTACT=${MIJ_COURRIEL_CONTACT:-contact@mij.test}
     # Même `Caddyfile` qu'en test et en prod
     command: [ "frankenphp", "run", "--config", "/app/Caddyfile" ]
     restart: always
