@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace MonIndemnisationJustice\Controller;
 
 use MonIndemnisationJustice\Dto\ActivationCompteBrisPorte;
+use MonIndemnisationJustice\Dto\DemandeContactBrisPorte;
 use MonIndemnisationJustice\Entity\DeclarationFDOBrisPorte;
 use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Forms\ActivationCompteBrisPorteType;
+use MonIndemnisationJustice\Forms\DemandeContactBrisPorteType;
 use MonIndemnisationJustice\Repository\UsagerRepository;
 use MonIndemnisationJustice\Security\Authenticator\FranceConnectAuthenticator;
 use MonIndemnisationJustice\Security\Oidc\OidcClient;
 use MonIndemnisationJustice\Service\DossierManager;
+use MonIndemnisationJustice\Service\Mailer;
 use MonIndemnisationJustice\Service\UsagerManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -58,6 +61,44 @@ class BrisPorteController extends AbstractController
     public function accueilAvocat(): Response
     {
         return $this->render('brisPorte/avocat.html.twig');
+    }
+
+    #[Route('/nous-contacter', name: 'bris_porte_nous_contacter', methods: ['GET', 'POST'])]
+    public function nousContacter(
+        Request $request,
+        Mailer $mailer,
+        #[Autowire(env: 'PRECONTENTIEUX_COURRIEL_EQUIPE')]
+        string $courrielEquipe,
+    ): Response {
+        $formulaire = $this->createForm(DemandeContactBrisPorteType::class, new DemandeContactBrisPorte());
+        $formulaire->handleRequest($request);
+
+        if ($formulaire->isSubmitted() && $formulaire->isValid()) {
+            /** @var DemandeContactBrisPorte $demande */
+            $demande = $formulaire->getData();
+
+            // Envoi du courriel de mise en relation
+            $mailer
+                ->to($courrielEquipe)
+                ->replyTo($demande->courriel, "{$demande->prenom} {$demande->nom}")
+                ->subject('Mon Indemnisation Justice : demande de contact pour bris de porte')
+                ->htmlTemplate('email/bris_porte_contact_mise_en_relation.html.twig', ['demande' => $demande])
+                ->send();
+
+            // / Envoi du courriel de confirmation de reçu
+            $mailer
+                ->to($demande->courriel, "{$demande->prenom} {$demande->nom}")
+                ->subject('Mon Indemnisation Justice : votre message est pris en compte')
+                ->htmlTemplate('email/bris_porte_contact_message_recu.html.twig', ['demande' => $demande])
+                ->send();
+
+            $this->addFlash('success', 'Votre message a bien été envoyé. Notre équipe reviendra vers vous dans les meilleurs délais.');
+
+            return $this->redirectToRoute('bris_porte_nous_contacter');
+        }
+
+        // Un formulaire soumis mais invalide est automatiquement rendu avec le statut 422
+        return $this->render('brisPorte/nous_contacter.html.twig', ['form' => $formulaire]);
     }
 
     #[Route('/tester-mon-eligibilite', name: 'bris_porte_tester_eligibilite', methods: ['GET'])]
