@@ -1,5 +1,4 @@
 import "@/apps/_init.ts";
-import "@/style/index.css";
 import { TesterMonEligibilite } from "@/apps/public/components/tester-eligibilite/TesterMonEligibilite";
 import { container } from "@/apps/public/container";
 import { startReactDsfr } from "@codegouvfr/react-dsfr/spa";
