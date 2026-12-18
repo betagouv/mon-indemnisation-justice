@@ -7,7 +7,6 @@ namespace MonIndemnisationJustice\Tests\Api\Public\Dysfonctionnement;
 use MonIndemnisationJustice\Tests\Controller\PrejudiceControllerTestCase;
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
 use MonIndemnisationJustice\Entity\DossierType;
-use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
@@ -39,7 +38,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointAnonymeTest extends Pre
                 'aUneActionContentieuse' => false,
                 'typesDecision' => ['jugement_premiere_instance'],
                 'piecesProcedure' => ['acte_introductif', 'ecritures'],
-                'preuvesDiligences' => PreuvesDiligenceType::AVEC_JUSTIFICATIFS,
+                'preuvesDiligences' => true,
             ]),
         );
 

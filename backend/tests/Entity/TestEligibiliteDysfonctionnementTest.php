@@ -2,7 +2,6 @@
 
 namespace MonIndemnisationJustice\Tests\Entity;
 
-use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,7 +18,7 @@ class TestEligibiliteDysfonctionnementTest extends TestCase
             'aUneActionContentieuse' => false,
             'typesDecision' => ['jugement_premiere_instance'],
             'piecesProcedure' => ['acte_introductif', 'ecritures'],
-            'preuvesDiligences' => PreuvesDiligenceType::AVEC_JUSTIFICATIFS,
+            'preuvesDiligences' => true,
         ];
     }
 
@@ -104,7 +103,7 @@ class TestEligibiliteDysfonctionnementTest extends TestCase
     {
         $test = TestEligibiliteDysfonctionnement::fromArray([
             ...$this->eligibleParDefaut(),
-            'preuvesDiligences' => PreuvesDiligenceType::PAS_DE_DEMARCHE,
+            'preuvesDiligences' => false,
         ]);
 
         $this->assertFalse($test->estEligible());

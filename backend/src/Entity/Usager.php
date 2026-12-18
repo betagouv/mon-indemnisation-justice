@@ -63,11 +63,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\JoinColumn(nullable: false)]
     protected Personne $personne;
 
-    // Présence d'un avocat rattaché = usager avocat.
-    #[ORM\OneToOne(targetEntity: Avocat::class)]
-    #[ORM\JoinColumn(name: 'avocat_id', referencedColumnName: 'numero_cnbf', nullable: true)]
-    protected ?Avocat $avocat = null;
-
     public function __construct()
     {
         $this->dossiers = new ArrayCollection();
@@ -297,23 +292,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         $this->personne = $personne;
 
         return $this;
-    }
-
-    public function getAvocat(): ?Avocat
-    {
-        return $this->avocat;
-    }
-
-    public function setAvocat(?Avocat $avocat): static
-    {
-        $this->avocat = $avocat;
-
-        return $this;
-    }
-
-    public function estAvocat(): bool
-    {
-        return null !== $this->avocat;
     }
 
     public function getDernierDossier(): ?Dossier
