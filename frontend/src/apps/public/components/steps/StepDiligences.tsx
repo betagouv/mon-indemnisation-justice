@@ -1,8 +1,4 @@
 import { TypePreuveDiligence } from "@/apps/public/models/TestEligibilite.ts";
-import {
-  critereDiligences,
-  saveCritere,
-} from "@/apps/public/services/eligibiliteStore";
 import { TestEligibiliteManagerInterface } from "@/apps/public/services/TestEligibiliteManager";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { FormRadioButtons } from "@common/composants/dsfr/champs/form/FormRadioButtons.tsx";
@@ -29,10 +25,8 @@ export function StepDiligences({
     defaultValues: { preuvesDiligences: test?.preuvesDiligences } as {
       preuvesDiligences?: TypePreuveDiligence;
     },
-    onSubmit: async ({ value, formApi }) => {
+    onSubmit: async ({ formApi }) => {
       if (formApi.state.isValid) {
-        manager.modifier({ preuvesDiligences: value.preuvesDiligences });
-        saveCritere("diligences", critereDiligences(value.preuvesDiligences!));
         await onSuivant();
       }
     },
@@ -61,6 +55,10 @@ export function StepDiligences({
       >
         <formulaire.Field
           name="preuvesDiligences"
+          listeners={{
+            onChange: ({ value }) =>
+              manager.modifier({ preuvesDiligences: value }),
+          }}
           children={(field) => (
             <FormRadioButtons
               legend="Disposez-vous de justificatifs des démarches que vous avez effectuées auprès de la juridiction ?"

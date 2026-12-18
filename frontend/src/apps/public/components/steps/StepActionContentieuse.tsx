@@ -1,7 +1,3 @@
-import {
-  critereActionContentieuse,
-  saveCritere,
-} from "@/apps/public/services/eligibiliteStore";
 import { TestEligibiliteManagerInterface } from "@/apps/public/services/TestEligibiliteManager";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { FormRadioButtons } from "@common/composants/dsfr/champs/form/FormRadioButtons.tsx";
@@ -31,13 +27,8 @@ export function StepActionContentieuse({
     defaultValues: { actionContentieuse: test?.actionContentieuse } as {
       actionContentieuse?: ActionContentieuse;
     },
-    onSubmit: async ({ value, formApi }) => {
+    onSubmit: async ({ formApi }) => {
       if (formApi.state.isValid) {
-        manager.modifier({ actionContentieuse: value.actionContentieuse });
-        saveCritere(
-          "actionContentieuse",
-          critereActionContentieuse(value.actionContentieuse!),
-        );
         onSuivant();
       }
     },
@@ -53,6 +44,10 @@ export function StepActionContentieuse({
     >
       <formulaire.Field
         name="actionContentieuse"
+        listeners={{
+          onChange: ({ value }) =>
+            manager.modifier({ actionContentieuse: value }),
+        }}
         children={(field) => (
           <FormRadioButtons
             legend="Avez-vous engagé une action contentieuse pour des délais déraisonnables dirigée contre l’agent judiciaire de l’État (AJE) ? "

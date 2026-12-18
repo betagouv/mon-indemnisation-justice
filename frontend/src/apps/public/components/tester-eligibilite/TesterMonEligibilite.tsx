@@ -9,217 +9,174 @@ import {
   TOTAL_STEPS,
 } from "@/apps/public/components/steps";
 import type { StepProps } from "@/apps/public/components/types";
-import {
-  clearCriteres,
-  critereProcedureTerminee,
-  getCriteres,
-  saveCritere,
-} from "@/apps/public/services/eligibiliteStore";
+import type { TestEligibilite } from "@/apps/public/models/TestEligibilite";
+import { criteresDe } from "@/apps/public/services/eligibiliteStore";
 import { TestEligibiliteManagerInterface } from "@/apps/public/services/TestEligibiliteManager";
+import {
+  EtatParcours,
+  Parcours,
+  useParcours,
+} from "@common/composants/dsfr/Parcours";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import Breadcrumb from "@codegouvfr/react-dsfr/Breadcrumb";
-import { Button } from "@codegouvfr/react-dsfr/Button";
 import { ButtonsGroup } from "@codegouvfr/react-dsfr/ButtonsGroup";
-import { CallOut } from "@codegouvfr/react-dsfr/CallOut";
 import { RadioButtons } from "@codegouvfr/react-dsfr/RadioButtons";
-import { Stepper } from "@codegouvfr/react-dsfr/Stepper";
 import { useInjection } from "inversify-react";
 import React, { useEffect, useRef, useState } from "react";
 
-const LIBELLE_DEMARCHE = "Déclarer un délai déraisonnable de procédure";
+type Ecran = "test" | "resultat";
 
-type EtapeFormulaire = 1 | 2 | 3 | 4 | 5 | 6;
-type Etape = "accueil" | EtapeFormulaire | "resultat";
-
-/**
- * Description des étapes 2 à 6, qui ne diffèrent que par leur composant et leurs intitulés (l'étape 1 a sa propre
- * logique : une réponse négative bloque le test).
- */
-const ETAPES: Record<
-  Exclude<EtapeFormulaire, 1>,
-  {
-    Composant: React.ComponentType<StepProps>;
-    titre: string;
-    suivant?: string;
-  }
-> = {
-  2: {
-    Composant: StepDateDecision,
-    titre: "Date de la décision de justice ",
-    suivant: "État de la procédure",
-  },
-  3: {
-    Composant: StepActionContentieuse,
-    titre: "État de la procédure",
-    suivant: "Décisions de justice",
-  },
-  4: {
-    Composant: StepTypeDecision,
-    titre: "Décisions de justice",
-    suivant: "Pièces de procédure",
-  },
-  5: {
-    Composant: StepPiecesProc,
-    titre: "Pièces de procédure",
-    suivant: "Diligences",
-  },
-  6: { Composant: StepDiligences, titre: "Diligences" },
-};
+type NomEtape =
+  | "ETAT_PROCEDURE"
+  | "DATE_DECISION"
+  | "ACTION_CONTENTIEUSE"
+  | "DECISIONS"
+  | "PIECES"
+  | "DILIGENCES";
 
 type Props = {
-  /** Un requérant est connecté : le test est alors aussi enregistré côté serveur. */
+  /** Un requérant est connecté : le dépôt de dossier lui est proposé. */
   connecte: boolean;
+  /** Appelée à la fin du test, par exemple pour l'enregistrer côté serveur. */
+  onComplete?: (test: TestEligibilite) => void | Promise<void>;
 };
 
-export function TesterMonEligibilite({ connecte }: Props) {
+export function TesterMonEligibilite({ connecte, onComplete }: Props) {
   const manager = useInjection<TestEligibiliteManagerInterface>(
     TestEligibiliteManagerInterface.$,
   );
-  const [etape, setEtape] = useState<Etape>("accueil");
+  // Reprend le test là où il en était
+  const [etapeEnregistree] = useState(() => manager.get()?.etape);
+  const [ecran, setEcran] = useState<Ecran>(
+    etapeEnregistree === "RESULTAT" ? "resultat" : "test",
+  );
   const debut = useRef<HTMLDivElement>(null);
 
-  // Ramène le scroll en haut de la page à chaque changement d'étape
-  useEffect(() => {
-    debut.current?.scrollIntoView({ behavior: "instant" });
-  }, [etape]);
+  const effacerReponses = () => manager.effacer();
+
+  // « Annuler » conserve les réponses, « Retour à l'accueil » (test bloqué) les efface
+  const annuler = () => window.location.assign("/");
+  const quitter = () => {
+    effacerReponses();
+    annuler();
+  };
+
+  /** Les étapes 2 à 6 partagent la même navigation, seul le composant du formulaire change. */
+  const etapeFormulaire =
+    (Composant: React.ComponentType<StepProps>) =>
+    ({ precedente, suivante }: EtatParcours<NomEtape>) => (
+      <Composant
+        test={manager.get()}
+        onPrecedent={precedente}
+        onSuivant={suivante}
+        onAnnuler={annuler}
+        onRetour={quitter}
+      />
+    );
+
+  const terminer = async () => {
+    await onComplete?.(manager.get()!);
+    setEcran("resultat");
+  };
+
+  const definitions = {
+    ETAT_PROCEDURE: {
+      titre: "État de la procédure",
+      // Une réponse négative à cette première question bloque le test
+      composant: ({ suivante }: EtatParcours<NomEtape>) => (
+        <EtatProcedure
+          onSuivant={suivante}
+          onAnnuler={annuler}
+          onRetour={quitter}
+        />
+      ),
+    },
+    DATE_DECISION: {
+      titre: "Date de la décision de justice",
+      composant: etapeFormulaire(StepDateDecision),
+    },
+    ACTION_CONTENTIEUSE: {
+      titre: "État de la procédure",
+      composant: etapeFormulaire(StepActionContentieuse),
+    },
+    DECISIONS: {
+      titre: "Décisions de justice",
+      composant: etapeFormulaire(StepTypeDecision),
+    },
+    PIECES: {
+      titre: "Pièces de procédure",
+      composant: etapeFormulaire(StepPiecesProc),
+    },
+    DILIGENCES: {
+      titre: "Diligences",
+      composant: ({ precedente }: EtatParcours<NomEtape>) => (
+        <StepDiligences
+          test={manager.get()}
+          onPrecedent={precedente}
+          onSuivant={terminer}
+          onAnnuler={annuler}
+          isLastStep
+        />
+      ),
+    },
+  };
+  const parcours = useParcours<NomEtape>(
+    definitions,
+    etapeEnregistree as NomEtape | undefined,
+  );
 
   const recommencer = () => {
-    manager.effacer();
-    clearCriteres();
-    setEtape("accueil");
+    effacerReponses();
+    parcours.setEtape("ETAT_PROCEDURE");
+    setEcran("test");
   };
+
+  // Mémorise l'endroit où reprendre le test
+  useEffect(() => {
+    const position = ecran === "resultat" ? "RESULTAT" : parcours.etape;
+    if (manager.get()?.etape !== position) {
+      manager.modifier({ etape: position });
+    }
+  }, [ecran, parcours.etape]);
+
+  // Ramène le scroll en haut de la page à chaque changement d'écran ou d'étape
+  useEffect(() => {
+    debut.current?.scrollIntoView({ behavior: "instant" });
+  }, [ecran, parcours.etape]);
 
   return (
     <div ref={debut} className="fr-container fr-my-3w">
-      {etape === "accueil" ? (
-        <Breadcrumb
-          currentPageLabel={LIBELLE_DEMARCHE}
-          homeLinkProps={{ href: "/" }}
-          segments={[]}
-        />
-      ) : (
-        <Breadcrumb
-          currentPageLabel={
-            etape === "resultat"
-              ? "Résultat du test d'éligibilité"
-              : "Test d'éligibilité"
-          }
-          homeLinkProps={{ href: "/" }}
-          segments={[
-            {
-              label: LIBELLE_DEMARCHE,
-              linkProps: {
-                href: "#",
-                onClick: (e: React.MouseEvent) => {
-                  e.preventDefault();
-                  setEtape("accueil");
-                },
-              },
-            },
-          ]}
-        />
+      <Breadcrumb
+        currentPageLabel={
+          ecran === "resultat"
+            ? "Résultat du test d'éligibilité"
+            : "Test d'éligibilité"
+        }
+        homeLinkProps={{ href: "/" }}
+        segments={[]}
+      />
+
+      {ecran === "test" && (
+        <>
+          <h1>Test d'éligibilité</h1>
+
+          {parcours.estPremiere && (
+            <p className="fr-mb-3w">
+              Ce test vous permet de vérifier si votre situation est susceptible
+              de relever d’un délai déraisonnable de procédure et de faire
+              l’objet d’une demande de réparation. Répondez aux questions
+              suivantes pour poursuivre votre démarche.
+            </p>
+          )}
+
+          <Parcours parcours={parcours} />
+        </>
       )}
 
-      {etape === "accueil" && <Accueil onCommencer={() => setEtape(1)} />}
-
-      {etape === 1 && (
-        <EtatProcedure
-          onSuivant={() => setEtape(2)}
-          onAnnuler={() => setEtape("accueil")}
-          onRetour={recommencer}
-        />
-      )}
-
-      {typeof etape === "number" && etape >= 2 && (
-        <EtapeFormulaireGenerique
-          numero={etape as Exclude<EtapeFormulaire, 1>}
-          onPrecedent={() => setEtape((etape - 1) as EtapeFormulaire)}
-          onSuivant={async () => {
-            if (etape === 6) {
-              // Un visiteur non connecté garde son test dans le navigateur : l'API exige un requérant connecté
-              if (connecte) {
-                await manager.soumettre();
-              }
-              setEtape("resultat");
-            } else {
-              setEtape((etape + 1) as EtapeFormulaire);
-            }
-          }}
-          onAnnuler={() => setEtape("accueil")}
-          onRetour={recommencer}
-        />
-      )}
-
-      {etape === "resultat" && (
+      {ecran === "resultat" && (
         <Resultat connecte={connecte} onRecommencer={recommencer} />
       )}
     </div>
-  );
-}
-
-function Accueil({ onCommencer }: { onCommencer: () => void }) {
-  return (
-    <>
-      <h1>{LIBELLE_DEMARCHE}</h1>
-
-      <p className="fr-mb-3w">
-        Ce service vous permet de déclarer une situation susceptible de
-        constituer un déni de justice en raison d’un délai de traitement que
-        vous estimez anormalement long dans le cadre d’une procédure judiciaire
-        terminée, afin de solliciter l’examen de votre droit à réparation des
-        préjudices qui pourraient en résulter.
-      </p>
-      <p>
-        Ce dispositif ne permet ni de contester une décision de justice ni
-        d’obtenir des informations sur l’état d’avancement d’une procédure en
-        cours.{" "}
-      </p>
-
-      <CallOut
-        iconId="fr-icon-information-line"
-        title="Liste des documents demandés pour une déclaration de délai déraisonnable de procédure"
-        bodyAs="div"
-      >
-        <p>
-          Avant de commencer votre démarche, assurez-vous de disposer de
-          l'ensemble des pièces nécessaires. Une préparation complète de votre
-          dossier facilitera son traitement et vous permettra de mener votre
-          déclaration dans de bonnes conditions.
-        </p>
-
-        <p>
-          Documents et informations à fournir pour une déclaration d'un délai
-          déraisonnable de procédure :
-        </p>
-        <ul>
-          <li>Pièce d'identité en cours de validité</li>
-          <li>
-            Décision de justice ayant mis fin à la procédure (jugement, arrêt,
-            ordonnance)
-          </li>
-          <li>
-            Acte introductif d’instance (requête, assignation, déclaration
-            d’appel, citation, plainte avec constitution de partie civile)
-          </li>
-          <li>
-            Tout document permettant d’établir les principales étapes de la
-            procédure (convocations, avis d’audience, notifications,
-            significations, courriers de la juridiction)
-          </li>
-          <li>
-            Justificatifs des démarches effectuées auprès de la juridiction ou
-            du greffe (courriers, relances, accusés de réception, échanges
-            électroniques)
-          </li>
-        </ul>
-      </CallOut>
-
-      <div className="fr-mt-3w fr-grid-row fr-grid-row--center">
-        <Button size="large" onClick={onCommencer}>
-          Tester mon éligibilité à l'indemnisation
-        </Button>
-      </div>
-    </>
   );
 }
 
@@ -240,17 +197,13 @@ function EtatProcedure({ onSuivant, onAnnuler, onRetour }: EtatProcedureProps) {
 
   const nonEligible = soumis && procedureTerminee === false;
 
+  const repondre = (valeur: boolean) => {
+    setProcedureTerminee(valeur);
+    manager.modifier({ procedureTerminee: valeur });
+  };
+
   return (
     <>
-      <h1>Test d'éligibilité</h1>
-
-      <p className="fr-mb-3w">
-        Ce test vous permet de vérifier si votre situation est susceptible de
-        relever d’un délai déraisonnable de procédure et de faire l’objet d’une
-        demande de réparation. Répondez aux questions suivantes pour poursuivre
-        votre démarche.
-      </p>
-
       {nonEligible ? (
         <>
           <Alert
@@ -274,101 +227,48 @@ function EtatProcedure({ onSuivant, onAnnuler, onRetour }: EtatProcedureProps) {
           <BlockedNavButtons onRetour={onRetour} />
         </>
       ) : (
-        <>
-          <Stepper
-            currentStep={1}
-            stepCount={TOTAL_STEPS}
-            title="État de la procédure"
-            nextTitle="Date de la décision"
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (procedureTerminee) {
+              onSuivant();
+            } else {
+              setSoumis(true);
+            }
+          }}
+        >
+          <RadioButtons
+            legend="La juridiction concernée a-t-elle rendu sa décision ?"
+            hintText="Vous ne pouvez poursuivre ce test que si la juridiction dont vous souhaitez contester la durée de traitement a rendu sa décision. "
+            options={[
+              {
+                label: "Oui",
+                nativeInputProps: {
+                  value: "oui",
+                  checked: procedureTerminee === true,
+                  onChange: () => repondre(true),
+                },
+              },
+              {
+                label: "Non",
+                nativeInputProps: {
+                  value: "non",
+                  checked: procedureTerminee === false,
+                  onChange: () => repondre(false),
+                },
+              },
+            ]}
           />
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              manager.get() ?? manager.creer();
-              manager.modifier({ procedureTerminee: procedureTerminee! });
-              if (procedureTerminee) {
-                saveCritere("procedureTerminee", critereProcedureTerminee());
-                onSuivant();
-              } else {
-                setSoumis(true);
-              }
-            }}
-          >
-            <RadioButtons
-              legend="La juridiction concernée a-t-elle rendu sa décision ?"
-              hintText="Vous ne pouvez poursuivre ce test que si la juridiction dont vous souhaitez contester la durée de traitement a rendu sa décision. "
-              options={[
-                {
-                  label: "Oui",
-                  nativeInputProps: {
-                    value: "oui",
-                    checked: procedureTerminee === true,
-                    onChange: () => setProcedureTerminee(true),
-                  },
-                },
-                {
-                  label: "Non",
-                  nativeInputProps: {
-                    value: "non",
-                    checked: procedureTerminee === false,
-                    onChange: () => setProcedureTerminee(false),
-                  },
-                },
-              ]}
-            />
-            <NavButtons
-              onAnnuler={onAnnuler}
-              peutContinuer={procedureTerminee !== undefined}
-            />
-          </form>
-        </>
+          <NavButtons
+            onAnnuler={onAnnuler}
+            peutContinuer={procedureTerminee !== undefined}
+          />
+        </form>
       )}
     </>
   );
 }
 
-type EtapeFormulaireGeneriqueProps = {
-  numero: Exclude<EtapeFormulaire, 1>;
-  onPrecedent: () => void;
-  onSuivant: () => void | Promise<void>;
-  onAnnuler: () => void;
-  onRetour: () => void;
-};
-
-function EtapeFormulaireGenerique({
-  numero,
-  onPrecedent,
-  onSuivant,
-  onAnnuler,
-  onRetour,
-}: EtapeFormulaireGeneriqueProps) {
-  const manager = useInjection<TestEligibiliteManagerInterface>(
-    TestEligibiliteManagerInterface.$,
-  );
-  const { Composant, titre, suivant } = ETAPES[numero];
-  const derniere = numero === TOTAL_STEPS;
-
-  return (
-    <>
-      <h1>Test d'éligibilité</h1>
-      <Stepper
-        currentStep={numero}
-        stepCount={TOTAL_STEPS}
-        title={titre}
-        nextTitle={suivant}
-      />
-      <Composant
-        test={manager.get()}
-        onPrecedent={onPrecedent}
-        onSuivant={onSuivant}
-        onAnnuler={onAnnuler}
-        onRetour={derniere ? undefined : onRetour}
-        isLastStep={derniere}
-      />
-    </>
-  );
-}
 
 type ResultatProps = {
   connecte: boolean;
@@ -376,7 +276,10 @@ type ResultatProps = {
 };
 
 function Resultat({ connecte, onRecommencer }: ResultatProps) {
-  const criteres = getCriteres();
+  const manager = useInjection<TestEligibiliteManagerInterface>(
+    TestEligibiliteManagerInterface.$,
+  );
+  const criteres = criteresDe(manager.get());
   const eligible = criteres.length > 0 && criteres.every((c) => c.rempli);
 
   return (
