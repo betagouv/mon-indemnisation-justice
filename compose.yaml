@@ -85,7 +85,7 @@ services:
           "-q",
           "-O",
           "/dev/null",
-          "http://localhost:2019/mercure/health/ready",
+          "http://127.0.0.1:2019/mercure/health/ready",
         ]
       timeout: 5s
       retries: 5
@@ -123,6 +123,8 @@ services:
       - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
+      - MIJ_COURRIEL_CONTACT=${MIJ_COURRIEL_CONTACT:-contact@mij.test}
     # Même `Caddyfile` qu'en test et en prod
     command: [ "frankenphp", "run", "--config", "/app/Caddyfile" ]
     restart: always
@@ -179,6 +181,7 @@ services:
       - MERCURE_URL=http://mercure/.well-known/mercure
       - MERCURE_PUBLIC_URL=https://mon-indemnisation.justice.gouv.dev/.well-known/mercure
       - MERCURE_JWT_SECRET=${MERCURE_JWT_SECRET:-mercure-dev-cle-secrete-hs256-a-changer-0123456789}
+      - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
     # Pas de `demarrage.sh` : dépendances et migrations sont gérées par le conteneur `symfony`
     entrypoint: [ ]
     # Redémarre `messenger:consume` à chaque modification du code PHP (cf. le script)
@@ -216,6 +219,7 @@ services:
         - DATABASE_URL=postgresql://precontentieux:precontentieux@postgres:5432/precontest?serverVersion=15&charset=utf8
         - BASE_URL=https://mon-indemnisation.justice.gouv.test
         - VITE_TELEPHONE_SERRURIER=${TELEPHONE_SERRURIER:-0123456789}
+        - MIJ_PREJUDICES_ACTIFS=${MIJ_PREJUDICES_ACTIFS:-}
     depends_on:
       - postgres
       - mailpit
@@ -364,9 +368,12 @@ services:
     command: npx playwright test --ui-port=8080 --ui-host=0.0.0.0 --project firefox
     environment:
       APP_BASE_URL: "https://mon-indemnisation.justice.gouv.test"
+      MAILPIT_URL: "http://mailpit:8025"
     volumes:
       - ./end2end/tests:/app/tests
+      - ./end2end/helpers:/app/helpers
       - ./end2end/playwright.config.ts:/app/playwright.config.ts
+      - ./end2end/tsconfig.json:/app/tsconfig.json
     ports:
       - "8080:8080"
       - "3000:3000"

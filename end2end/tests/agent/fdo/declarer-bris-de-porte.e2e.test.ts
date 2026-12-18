@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {connexionAgent, getTitre} from "../../helpers";
+import {connexionAgent, getTitre} from "~helpers";
 
 test("FDO - Gendarme - déclarer bris de porte", async ({browser}) => {
     test.skip(!!process.env.CI, "Test désactive - impossible de le faire marcher en CI");

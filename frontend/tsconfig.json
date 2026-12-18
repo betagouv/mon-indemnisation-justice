@@ -21,7 +21,7 @@
       "@/*": ["./src/*"],
       "@common/*": ["./src/common/*"],
       "@fip6/*": ["./src/apps/agent/fip6/*"],
-      "@fdo/*": ["./src/apps/agent/fdo/*"],
+      "@fdo/*": ["./src/apps/agent/fdo/*"]
     }
   },
   "include": [
@@ -35,6 +35,7 @@
   "references": [
     { "path": "src/apps/agent/fdo" },
     { "path": "src/apps/agent/fip6" },
+    { "path": "src/apps/public" },
     { "path": "src/apps/requerant" }
   ]
 }

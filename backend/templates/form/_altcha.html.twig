@@ -1,0 +1,30 @@
+{#
+    Script du widget ALTCHA (champ `AltchaType`), servi localement (copié depuis `node_modules` par le `postinstall`),
+    suivi de sa traduction française, qui doit être chargée après lui.
+#}
+<script type="module" nonce="{{ csp_nonce('mij-script') }}" src="{{ asset('altcha/altcha.min.js') }}"></script>
+<script type="module" nonce="{{ csp_nonce('mij-script') }}" src="{{ asset('altcha/fr-fr.js') }}"></script>
+<style>
+    /* Habillage DSFR du widget */
+    altcha-widget {
+        --altcha-max-width: 100%;
+        --altcha-border-radius: 0;
+        --altcha-input-border-radius: 0;
+        --altcha-color-primary: var(--background-action-high-blue-france);
+        --altcha-color-base: var(--background-contrast-grey);
+        --altcha-color-base-content: var(--text-default-grey);
+        --altcha-border-color: var(--border-default-grey);
+        --altcha-color-error: var(--text-default-error);
+        --altcha-color-success: var(--text-default-success);
+        --altcha-color-success-content: var(--text-inverted-success, #fff);
+        font-family: inherit;
+    }
+
+    /* Coche de validation : forcée au-dessus de la case (sinon masquée par le fond vert de la case cochée) */
+    altcha-widget .altcha-checkbox input:checked + svg {
+        z-index: 3 !important;
+        color: var(--altcha-color-success-content);
+        opacity: 1;
+        stroke-dashoffset: 0;
+    }
+</style>

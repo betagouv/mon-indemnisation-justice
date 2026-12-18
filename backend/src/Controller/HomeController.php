@@ -2,6 +2,8 @@
 
 namespace MonIndemnisationJustice\Controller;
 
+use MonIndemnisationJustice\Entity\DossierType;
+use MonIndemnisationJustice\Service\RegistreFonctionnalites;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -9,10 +11,20 @@ use Symfony\Component\Routing\Attribute\Route;
 class HomeController extends AbstractController
 {
     #[Route('/', name: 'app_homepage')]
-    #[Route('/declarer-un-prejudice', name: 'app_category')]
-    public function index(): Response
+    public function index(RegistreFonctionnalites $registreFonctionnalites): Response
     {
-        return $this->render('index.html.twig', [
+        return $this->render('home/index.html.twig', [
+            'dysfonctionnementDisponible' => $registreFonctionnalites->estPrejudiceActif(DossierType::DELAI_DERAISONNABLE),
+        ]);
+    }
+
+    #[Route('/motif/{profil}', name: 'app_homepage_motif', requirements: ['profil' => 'particulier|entreprise|avocat'])]
+    public function motif(string $profil, RegistreFonctionnalites $registreFonctionnalites): Response
+    {
+        return $this->render('home/motif.html.twig', [
+            'profil' => $profil,
+            'dysfonctionnementDisponible' => $registreFonctionnalites->estPrejudiceActif(DossierType::DELAI_DERAISONNABLE),
+            'scelleDisponible' => $registreFonctionnalites->estPrejudiceActif(DossierType::LOGEMENT_SOUS_SCELLE),
         ]);
     }
 

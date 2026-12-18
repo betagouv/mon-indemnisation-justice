@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bris de porte : nous contacter{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('custom/custom-styles.css') }}"/>
+{% endblock stylesheets %}
+
+{% block main %}
+    <div class="fr-container">
+
+        <nav role="navigation" class="fr-breadcrumb" aria-label="vous êtes ici :">
+            <button class="fr-breadcrumb__button" aria-expanded="false" aria-controls="breadcrumb-1">
+                Voir le fil d’Ariane
+            </button>
+            <div class="fr-collapse" id="breadcrumb-1">
+                <ol class="fr-breadcrumb__list">
+                    <li>
+                        <a class="fr-breadcrumb__link" href="/">Accueil</a>
+                    </li>
+                    <li>
+                        <a class="fr-breadcrumb__link" aria-current="page">Nous contacter</a>
+                    </li>
+                </ol>
+            </div>
+        </nav>
+
+        <div class="fr-grid-row fr-grid-row--center fr-encadre fr-my-4w fr-py-5w fr-px-3w fr-px-md-9w">
+            <div class="fr-col-12">
+                <h1>Nous contacter</h1>
+
+                {% if message_envoye %}
+                    <div class="fr-alert fr-alert--success fr-mb-3w" role="status">
+                        <p>Votre message a bien été envoyé. Notre équipe reviendra vers vous dans les meilleurs délais.</p>
+                    </div>
+                {% else %}
+                    {% form_theme form 'form/dsfr.html.twig' %}
+
+                    <p>
+                        Pour déposer votre demande d’indemnisation, une déclaration des forces de l’ordre est nécessaire.
+                        Si vous ne disposez pas de ce document, nous pouvons en faire la demande auprès du service concerné.
+                        Pour cela, il vous suffit de compléter le formulaire ci-dessous :
+                    </p>
+                    <p class="fr-text--sm fr-mb-3w">Tous les champs sont obligatoires.</p>
+
+                    {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-validation-dsfr': ''}}) }}
+                    {{ form_errors(form) }}
+
+                    <fieldset class="fr-fieldset">
+                        <legend class="fr-fieldset__legend">Formulaire de contact</legend>
+                        <div class="fr-fieldset__element">
+                            <div class="fr-grid-row fr-grid-row--gutters">
+                                <div class="fr-col-12 fr-col-md-4">{{ form_row(form.dateIntervention) }}</div>
+                                <div class="fr-col-12 fr-col-md-8">{{ form_row(form.adresseIntervention) }}</div>
+                            </div>
+                        </div>
+                        <div class="fr-fieldset__element">
+                            <div class="fr-grid-row fr-grid-row--gutters">
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.nom) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.prenom) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.courriel) }}</div>
+                                <div class="fr-col-12 fr-col-md-6 fr-col-lg-3">{{ form_row(form.telephone) }}</div>
+                            </div>
+                        </div>
+                        <div class="fr-fieldset__element">{{ form_row(form.message) }}</div>
+                        <div class="fr-fieldset__element">{{ form_row(form.altcha) }}</div>
+                    </fieldset>
+
+                    <button type="submit" class="fr-btn">Envoyer</button>
+
+                    {{ form_end(form) }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock main %}
+
+{% block javascripts %}
+    {% if not message_envoye %}
+        {{ include('form/_altcha.html.twig') }}
+        {{ include('form/_validation_dsfr.html.twig') }}
+    {% endif %}
+{% endblock javascripts %}

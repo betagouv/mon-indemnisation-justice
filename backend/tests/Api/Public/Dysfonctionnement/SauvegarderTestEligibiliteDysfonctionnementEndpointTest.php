@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace MonIndemnisationJustice\Tests\Api\Public\Dysfonctionnement;
 
+use MonIndemnisationJustice\Tests\Controller\PrejudiceControllerTestCase;
+use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
-use MonIndemnisationJustice\Tests\Api\Agent\Fip6\AbstractEndpointTestCase;
+use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 #[CoversClass(SauvegarderTestEligibiliteDysfonctionnementEndpoint::class)]
-class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEndpointTestCase
+class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceControllerTestCase
 {
+    protected EntityManagerInterface $em;
+
     private const PAYLOAD_ELIGIBLE = [
         'procedureTerminee' => true,
         'dateDecision' => '2023-06-15',
@@ -22,6 +27,22 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
         'piecesProcedure' => ['acte_introductif', 'ecritures'],
         'preuvesDiligences' => true,
     ];
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // Les routes `/dysfonctionnement/*` ne sont exposées que si le préjudice correspondant est actif
+        $this->activerPrejudices(DossierType::DELAI_DERAISONNABLE, DossierType::LOGEMENT_SOUS_SCELLE);
+
+        $this->em = self::getContainer()->get(EntityManagerInterface::class);
+
+        // L'accès à cet endpoint requiert un usager connecté (le test d'un visiteur anonyme reste dans son
+        // navigateur) ; on se connecte par défaut pour ne pas
+        // dupliquer ce login dans chaque test, sauf celui qui vérifie explicitement le rejet anonyme.
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
+        $this->client->loginUser($usager, 'requerant');
+    }
 
     public function testCreerUnNouveauTestSansSession(): void
     {
@@ -60,6 +81,11 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends AbstractEn
         $this->em->flush();
 
         $this->initializeSession([SauvegarderTestEligibiliteDysfonctionnementEndpoint::CLEF_SESSION => $testExistant->id]);
+
+        // initializeSession() crée une toute nouvelle session (distincte de celle que setUp() a pu
+        // amorcer via loginUser()) : sans ce second login, la requête qui suit n'est plus authentifiée.
+        $usager = $this->em->getRepository(Usager::class)->findOneBy(['email' => 'raquelrandt@courriel.fr']);
+        $this->client->loginUser($usager, 'requerant');
 
         $this->put([
             ...self::PAYLOAD_ELIGIBLE,

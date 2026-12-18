@@ -3,3 +3,6 @@ framework:
     pools:
       oidc:
         adapter: cache.adapter.array
+      # Cache fichier (et non tableau) pour conserver les challenges utilisés d'une requête à l'autre d'un même test
+      cache.altcha:
+        adapter: cache.adapter.filesystem

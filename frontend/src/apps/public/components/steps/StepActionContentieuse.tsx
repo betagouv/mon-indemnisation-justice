@@ -1,7 +1,3 @@
-import {
-  critereActionContentieuse,
-  saveCritere,
-} from "@/apps/public/services/eligibiliteStore";
 import { TestEligibiliteManagerInterface } from "@/apps/public/services/TestEligibiliteManager";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { FormRadioButtons } from "@common/composants/dsfr/champs/form/FormRadioButtons.tsx";
@@ -31,13 +27,8 @@ export function StepActionContentieuse({
     defaultValues: { actionContentieuse: test?.actionContentieuse } as {
       actionContentieuse?: ActionContentieuse;
     },
-    onSubmit: async ({ value, formApi }) => {
+    onSubmit: async ({ formApi }) => {
       if (formApi.state.isValid) {
-        manager.modifier({ actionContentieuse: value.actionContentieuse });
-        saveCritere(
-          "actionContentieuse",
-          critereActionContentieuse(value.actionContentieuse!),
-        );
         onSuivant();
       }
     },
@@ -53,10 +44,13 @@ export function StepActionContentieuse({
     >
       <formulaire.Field
         name="actionContentieuse"
+        listeners={{
+          onChange: ({ value }) =>
+            manager.modifier({ actionContentieuse: value }),
+        }}
         children={(field) => (
           <FormRadioButtons
-            legend="Avez-vous engagé une action contentieuse pour des délais déraisonnables dirigée contre l'agent judiciaire de l'État ?"
-            hintText="La délivrance d'une assignation à l'Agent Judiciaire de l'État (AJE) met fin à la phase précontentieuse."
+            legend="Avez-vous engagé une action contentieuse pour des délais déraisonnables dirigée contre l’agent judiciaire de l’État (AJE) ? "
             options={[
               {
                 label: "Non, aucune action contentieuse",
@@ -90,7 +84,7 @@ export function StepActionContentieuse({
                 className="fr-mt-2w"
                 severity="error"
                 title="Vous n'êtes pas éligible à déposer un dossier"
-                description="Une procédure contentieuse en cours devant l'AJE rend la démarche précontentieuse irrecevable."
+                description="Une procédure contentieuse en cours dirigée contre l’agent judiciaire de l’État (AJE) rend votre demande précontentieuse irrecevable."
               />
             );
           }

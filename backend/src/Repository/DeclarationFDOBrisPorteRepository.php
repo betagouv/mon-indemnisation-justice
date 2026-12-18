@@ -48,6 +48,6 @@ class DeclarationFDOBrisPorteRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        return count($declarations) === 1 ? $declarations[0] : null;
+        return 1 === count($declarations) ? $declarations[0] : null;
     }
 }

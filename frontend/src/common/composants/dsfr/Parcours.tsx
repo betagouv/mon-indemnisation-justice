@@ -45,7 +45,7 @@ export type EtatParcours<E extends string> = {
 
 /**
  * _Hook_ d'initialisation d'un parcours à partir de la définition ordonnée de ses étapes. La première étape est sélectionnée par
- * défaut.
+ * défaut, sauf si `etapeInitiale` est fournie (reprise d'un parcours).
  *
  * @example
  * const parcours = useParcours({
@@ -59,6 +59,7 @@ export type EtatParcours<E extends string> = {
  */
 export function useParcours<E extends string>(
   definitions: DefinitionsEtapes<E>,
+  etapeInitiale?: E,
 ): EtatParcours<E> {
   const etapes = Object.keys(definitions) as E[];
 
@@ -66,7 +67,7 @@ export function useParcours<E extends string>(
     throw new Error("Un parcours doit définir au moins une étape");
   }
 
-  const [etapeCourante, setEtape] = useState<E>(etapes[0]);
+  const [etapeCourante, setEtape] = useState<E>(etapeInitiale ?? etapes[0]);
 
   // Si les définitions changent et que l'étape courante disparaît, on se replie sur la première
   const etape = etapes.includes(etapeCourante) ? etapeCourante : etapes[0];

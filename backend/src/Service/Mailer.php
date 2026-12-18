@@ -67,6 +67,13 @@ class Mailer
         return $this;
     }
 
+    public function replyTo(string $email, ?string $nom = null): static
+    {
+        $this->email->replyTo($nom ? new Address($email, $nom) : $email);
+
+        return $this;
+    }
+
     public function subject(string $subject): static
     {
         $this->email->subject($subject);
