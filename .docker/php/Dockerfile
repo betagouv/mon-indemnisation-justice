@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1.13-php8.5.12-trixie AS frankenphp
+FROM dunglas/frankenphp:1.14-php8.6.1-trixie AS frankenphp
 
 # Extra .bashrc config
 RUN echo "alias ll='ls -l'" > /root/.bashrc
@@ -30,8 +30,13 @@ RUN install-php-extensions \
     calendar \
     pdo pdo_pgsql pgsql \
     bcmath \
-    gd \
-    amqp
+    gd
+
+# Extension amqp : PECL n'est plus fourni à partir de PHP 8.6, on passe par PIE
+COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
+RUN apt-get update && apt-get install -y librabbitmq-dev unzip \
+    && pie install php-amqp/php-amqp \
+    && rm -rf /var/lib/apt/lists/*
 
 # PHP config : la même que sur CleverCloud. FrankenPHP charge aussi `/app/php.ini` (répertoire courant), mais la CLI
 # (bin/console, phpunit, composer) ne lit que `$PHP_INI_DIR/php.ini`.
