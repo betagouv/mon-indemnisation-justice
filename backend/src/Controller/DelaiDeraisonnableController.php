@@ -27,20 +27,4 @@ class DelaiDeraisonnableController extends AbstractController
             'react' => ['connecte' => $this->getUser() instanceof Usager],
         ]);
     }
-
-    /**
-     * Ancien emplacement du test, servi par l'application React publique.
-     */
-    #[Route(
-        '/dysfonctionnement/tester-mon-eligibilite/{extra}',
-        name: 'delai_deraisonnable_tester_eligibilite_ancienne_url',
-        requirements: ['extra' => '.*'],
-        defaults: ['extra' => ''],
-        condition: 'est_prejudice_actif("DELAI")',
-        priority: 10,
-    )]
-    public function ancienneUrl(string $extra = ''): Response
-    {
-        return $this->redirectToRoute('delai_deraisonnable_tester_eligibilite');
-    }
 }

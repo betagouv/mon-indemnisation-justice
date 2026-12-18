@@ -74,27 +74,4 @@ class DelaiDeraisonnableControllerTest extends PrejudiceControllerTestCase
             'scellés seuls' => ['SCELLE'],
         ];
     }
-
-    /**
-     * L'ancien emplacement du test, servi par l'application React publique, redirige vers la nouvelle page.
-     */
-    #[DataProvider('anciennesUrls')]
-    public function testAncienneUrlRedirigeVersLaNouvellePage(string $ancienneUrl): void
-    {
-        $this->activerPrejudices(DossierType::DELAI_DERAISONNABLE);
-
-        $this->client->request('GET', $ancienneUrl);
-
-        $this->assertResponseRedirects(self::URL_TEST);
-    }
-
-    public static function anciennesUrls(): array
-    {
-        return [
-            'accueil du test' => ['/dysfonctionnement/tester-mon-eligibilite/'],
-            'sans barre finale' => ['/dysfonctionnement/tester-mon-eligibilite'],
-            'une étape' => ['/dysfonctionnement/tester-mon-eligibilite/1-etat-procedure'],
-            'le résultat' => ['/dysfonctionnement/tester-mon-eligibilite/resultat'],
-        ];
-    }
 }
