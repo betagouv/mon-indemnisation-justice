@@ -1,18 +1,44 @@
 {% extends 'brisPorte/base_accueil.html.twig' %}
 
-{% block filAriane %}
-    <li>
-        <a class="fr-breadcrumb__link" href="{{ url('app_homepage_motif', { 'profil': 'avocat'}) }}">Avocat</a>
-    </li>
-    <li>
-        <a class="fr-breadcrumb__link" aria-current="page">Bris de porte</a>
-    </li>
-{% endblock filAriane %}
+{% block title %} {{ parent() }} - Indemnisation d'un bris de porte pour un particulier{% endblock %}
 
+{% block contexte %}
 
-{% block categorie %}
+        {% include 'composant/breadcrumb.html.twig' with {
+            id: 'motif',
+            items: [
+                {label: 'Accueil', url: path('app_homepage')},
+                {label: 'Motif de la demande', url: url('app_homepage_motif', {'profil': 'avocat'})},
+                {label: 'Bris de porte'}
+            ]
+        } only %}
+
+        <a class="fr-btn fr-btn--tertiary fr-icon-arrow-left-line fr-btn--icon-left fr-mb-3w" href="{{ url('app_homepage_motif', {'profil': 'particulier'}) }}">Retour à la liste des motifs</a>
+
+        <h1>Indemnisation d'un bris de porte portée par un avocat</h1>
+
+        <hr>
+
+        <p>
+            Je fais ma démarche en tant que :
+            <span class="fr-text-title--blue-france"><strong>Avocat</strong></span>.
+        </p>
+
+        <p>
+            Motif de la demande :
+            <span class="fr-text-title--blue-france"><strong>Bris de porte</strong></span>.
+        </p>
+{% endblock contexte %}
+
+{% block detail %}
+    <h2>Vous n'êtes pas concerné</h2>
+
     <div class="fr-alert fr-alert--warning">
-        <h3 class="fr-alert__title">Avocat</h3>
-        <p>En attente des éléments textuels</p>
+        <p>
+            Afin de faciliter le traitement des demandes d'indemnisation relatives aux bris de porte, la personne concernée
+            est invitée à effectuer directement sa démarche en choisissant s'il est un particulier ou une personne morale.
+        </p>
     </div>
-{% endblock categorie %}
+
+
+{% endblock detail %}

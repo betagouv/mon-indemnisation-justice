@@ -1,17 +1,49 @@
 {% extends 'brisPorte/base_accueil.html.twig' %}
 
-{% block filAriane %}
-    <li>
-        <a class="fr-breadcrumb__link" href="{{ url('app_homepage_motif', { 'profil': 'entreprise'}) }}">Entreprise</a>
-    </li>
-    <li>
-        <a class="fr-breadcrumb__link" aria-current="page">Bris de porte</a>
-    </li>
-{% endblock filAriane %}
+{% block title %} {{ parent() }} - Indemnisation d'un bris de porte pour un particulier{% endblock %}
 
-{% block categorie %}
-    <div class="fr-alert fr-alert--warning">
-        <h3 class="fr-alert__title">Entreprise</h3>
-        <p>En attente des éléments textuels</p>
+{% block contexte %}
+
+        {% include 'composant/breadcrumb.html.twig' with {
+            id: 'motif',
+            items: [
+                {label: 'Accueil', url: path('app_homepage')},
+                {label: 'Motif de la demande', url: url('app_homepage_motif', {'profil': 'entreprise'})},
+                {label: 'Bris de porte'}
+            ]
+        } only %}
+
+        <a class="fr-btn fr-btn--tertiary fr-icon-arrow-left-line fr-btn--icon-left fr-mb-3w" href="{{ url('app_homepage_motif', {'profil': 'particulier'}) }}">Retour à la liste des motifs</a>
+
+        <h1>Indemnisation d'un bris de porte pour une entreprise</h1>
+
+        <hr>
+
+        <p>
+            Je fais ma démarche en tant que :
+            <span class="fr-text-title--blue-france"><strong>Entreprise (personne morale)</strong></span>.
+        </p>
+
+        <p>
+            Motif de la demande :
+            <span class="fr-text-title--blue-france"><strong>Bris de porte</strong></span>.
+        </p>
+{% endblock contexte %}
+
+{% block detail %}
+    <h2>Préparez votre dossier de demande d’indemnisation </h2>
+
+    <div class="fr-callout fr-callout-light">
+        <h3 class="fr-callout__title fr-text--lg">Les pièces à prévoir (scan ou photo lisible) :</h3>
+        <ul class="fr-my-2w">
+            <li>Une photo de la porte endommagée</li>
+            <li>Une attestation de non prise en charge du sinistre par votre assurance</li>
+            <li>Une attestation de non prise en charge du sinistre par votre bailleur (si vous êtes locataire)</li>
+            <li>Un extrait Kbis de moins de 3 mois</li>
+            <li>La facture acquittée attestant de la réalité des travaux de remise en état à l’identique</li>
+            <li>Votre titre de propriété ou votre contrat de bail</li>
+        </ul>
     </div>
-{% endblock categorie %}
+
+
+{% endblock detail %}
