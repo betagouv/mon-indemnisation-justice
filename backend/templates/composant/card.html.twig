@@ -2,7 +2,7 @@
     <div class="fr-card__body">
         <div class="fr-card__content">
             {% if badge is defined and badge %}
-                <p class="fr-badge fr-badge--sm">{{ badge }}</p>
+                <p class="fr-badge fr-badge--sm {{ badgeColor|default('') }} fr-m-auto fr-my-1w">{{ badge }}</p>
             {% endif %}
             <h3 class="fr-card__title{{ titleClass is defined and titleClass ? ' '~titleClass : '' }}">{{ title }}</h3>
             {% if description is defined and description %}

@@ -15,6 +15,6 @@ test("le choix du profil puis du motif bris de porte mène à la page bris de po
 
     await expect(page).toHaveURL("/bris-de-porte/particulier");
     await expect(
-        page.getByRole("heading", {name: "Votre porte a été endommagée par erreur par les forces de l’ordre au cours d’une opération de police judiciaire ?"}),
+        page.getByRole("heading", {name: "Indemnisation d'un bris de porte pour un particulier"}),
     ).toBeVisible();
 });
