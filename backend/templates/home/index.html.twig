@@ -16,11 +16,13 @@
         <hr>
 
         <p class="fr-text--lead">
-            <strong>Mon Indemnisation Justice</strong> est un service en ligne qui rassemble les demandes
-            d'indemnisation adressées au Ministère de la Justice. Ce service est public gratuit et sécurisé pour
-            obtenir réparation en cas de bris de porte par erreur, de délai déraisonnable de justice ou de préjudice
-            lié à des scellés judiciaires.
+            <strong>Mon Indemnisation Justice</strong> est un service en ligne qui vous permet de faire une demande d'indemnisation pour :
         </p>
+        <ul>
+            <li>un bris de porte ou tout autre dégât matériel causé au cours d'une opération de police judiciaire,</li>
+            <li>un délai déraisonnable de procédure judiciaire,</li>
+            <li>un bien immobilier placé sous scellés pour les besoins d'une enquête judiciaire.</li>
+        </ul>
     </div>
 
     <div class="fr-background-alt--blue-cumulus">
@@ -38,7 +40,7 @@
                     title: 'Particulier (personne physique)',
                     titleClass: 'fr-text',
                     url: path('app_homepage_motif', {profil: 'particulier'}),
-                    description: "Vous agissez à titre personnel pour votre propre situation (logement endommagé, procédure judiciaire trop longue ou bien placé sous scellés)."
+                    description: "Vous agissez à titre personnel pour votre propre situation ou au nom d'un proche."
                 },
                 {
                     id: 'entreprise',
@@ -46,7 +48,7 @@
                     title: 'Entreprise, organisme ou collectivité (personne morale)',
                     titleClass: 'fr-text',
                     url: path('app_homepage_motif', {profil: 'entreprise'}),
-                    description: "Vous agissez au nom d'une structure : bailleur (SCI, syndic...), entreprise, association ou organisme public (mairie...)."
+                    description: "Vous agissez au nom d'une structure, exemple : bailleur, syndic, assureur, association, mairie, ..."
                 },
                 {
                     id: 'avocat',
@@ -68,11 +70,14 @@
     </div>
 
     <div class="fr-container fr-my-6w">
-        <h2 class="fr-mt-6w">Accédez à nos simulateurs d'éligibilité en ligne</h2>
+        <h2 class="fr-mt-6w">Accédez à nos tests d'éligibilité en ligne</h2>
 
         <p>
-            Testez votre situation en 2 minutes. Ces simulateurs sont anonymes, gratuits et accessibles sans créer de
-            compte.
+            Ces tests d'éligibilité sont anonymes, gratuits et accessibles sans créer de compte.
+        </p>
+
+        <p>
+            Testez votre éligibilité à l'indemnisation en 2 minutes.
         </p>
 
         {% set tuilesSimulateurs = [
@@ -80,7 +85,7 @@
                 id: 'simulateur-bris-de-porte',
                 title: "Test d'éligibilité - Bris de porte",
                 url: url('bris_porte_tester_eligibilite'),
-                description: "Votre porte a été forcée par erreur lors d'une opération de police ou de gendarmerie ?",
+                description: "Votre porte a été endommagée par erreur lors d'une opération de police ou de gendarmerie dans le cadre d'une procédure judiciaire",
                 detail: 'Vérifier mon éligibilité',
                 icon: 'buildings/house'
             },
@@ -102,27 +107,31 @@
             {% endfor %}
         </div>
 
-        <h2 class="fr-mt-6w">Comment se déroule une demande d'indemnisation ?</h2>
-        <p>Un parcours simple en 3 étapes, sans avoir besoin de vous déplacer.</p>
+        <h2 class="fr-mt-6w">Comment se déroule le traitement de votre demande d'indemnisation ?</h2>
+
+        <p>Un parcours simple en 3 étapes :</p>
 
         {% set cartesEtapes = [
             {
                 id: 'etape-1',
                 badge: 'Étape 1',
+                badgeColor: 'fr-badge--purple-glycine',
                 title: 'Créez votre compte personnel sécurisé',
-                description: "Inscrivez-vous en quelques clics : via <strong>FranceConnect</strong> si vous êtes un particulier, ou avec votre <strong>adresse e-mail</strong> si vous représentez une personne morale (entreprise, association, mairie...) ou un cabinet d'avocat."
+                description: "Inscrivez-vous en quelques clics : via <strong>FranceConnect</strong> si vous êtes un particulier, ou avec votre <strong>adresse e-mail</strong> si vous représentez une personne morale."
             },
             {
                 id: 'etape-2',
                 badge: 'Étape 2',
+                badgeColor: 'fr-badge--purple-glycine',
                 title: 'Déposez votre demande en ligne',
                 description: "Depuis votre espace personnel, complétez le formulaire à votre rythme (vous pouvez enregistrer un brouillon) et téléchargez vos justificatifs."
             },
             {
                 id: 'etape-3',
                 badge: 'Étape 3',
+                badgeColor: 'fr-badge--purple-glycine',
                 title: 'Suivez votre dossier et recevez votre indemnisation',
-                description: "L'administration étudie votre demande. Vous êtes alerté par e-mail à chaque étape jusqu'à la proposition d'indemnisation et son versement sur votre compte."
+                description: "Nos services étudient votre demande. Vous êtes alerté (e) par e-mail à chaque étape du traitement de votre demande."
             }
         ] %}
         <div class="fr-grid-row fr-grid-row--gutters">
@@ -135,7 +144,7 @@
 
         {% set alerteAvancezVotreRythme = {
             id: 'avancez-a-votre-rythme',
-            title: 'Avancez à votre rythme',
+            title: '💡 Avancez à votre rythme',
             description: "Créer votre espace vous permet de sauvegarder votre dossier en brouillon. Vous pouvez commencer aujourd'hui et ajouter vos documents plus tard."
         } %}
         <div class="fr-mt-6w">
