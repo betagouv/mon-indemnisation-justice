@@ -1,0 +1,30 @@
+<?php
+
+namespace MonIndemnisationJustice\Controller;
+
+use MonIndemnisationJustice\Entity\Usager;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Test d'éligibilité de délai déraisonnable : page Twig montant une application React unique, accessible à un
+ * visiteur comme à un requérant connecté.
+ */
+class DelaiDeraisonnableController extends AbstractController
+{
+    #[Route(
+        '/delai-deraisonnable/tester-mon-eligibilite',
+        name: 'delai_deraisonnable_tester_eligibilite',
+        methods: ['GET'],
+        condition: 'est_prejudice_actif("DELAI")',
+        priority: 10,
+    )]
+    public function tester(): Response
+    {
+        return $this->render('delai_deraisonnable/tester_mon_eligibilite.html.twig', [
+            // Un visiteur garde son test dans le navigateur ; un requérant connecté l'enregistre aussi côté serveur
+            'react' => ['connecte' => $this->getUser() instanceof Usager],
+        ]);
+    }
+}

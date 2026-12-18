@@ -4,6 +4,7 @@ import {
 } from "@/apps/public/components/types";
 import {
   LibellesPreuveDiligence,
+  TestEligibilite,
   TypePreuveDiligence,
 } from "@/apps/public/models/TestEligibilite.ts";
 import {
@@ -17,25 +18,6 @@ export type CritereEligibilite = {
   rempli: boolean;
   detail: string;
 };
-
-type CritereKey =
-  | "prescription"
-  | "procedureTerminee"
-  | "actionContentieuse"
-  | "decisionsJustice"
-  | "documentsProc"
-  | "diligences";
-
-const KEY = "eligibilite_criteres";
-
-const ORDRE: CritereKey[] = [
-  "prescription",
-  "procedureTerminee",
-  "actionContentieuse",
-  "decisionsJustice",
-  "documentsProc",
-  "diligences",
-];
 
 // --- Fonctions de construction des critères ---
 
@@ -112,32 +94,20 @@ export function critereDiligences(
   };
 }
 
-// --- Store sessionStorage ---
+// --- Critères déduits des réponses enregistrées ---
 
-export function saveCritere(
-  key: CritereKey,
-  critere: CritereEligibilite,
-): void {
-  const store = getStore();
-  store[key] = critere;
-  sessionStorage.setItem(KEY, JSON.stringify(store));
-}
-
-export function getCriteres(): CritereEligibilite[] {
-  const store = getStore();
-  return ORDRE.map((k) => store[k]).filter(
-    (c): c is CritereEligibilite => c !== undefined,
-  );
-}
-
-export function clearCriteres(): void {
-  sessionStorage.removeItem(KEY);
-}
-
-function getStore(): Partial<Record<CritereKey, CritereEligibilite>> {
-  try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? "{}");
-  } catch {
-    return {};
+export function criteresDe(test?: TestEligibilite): CritereEligibilite[] {
+  if (!test) {
+    return [];
   }
+
+  return [
+    test.dateDecision && criterePrescription(test.dateDecision),
+    test.procedureTerminee && critereProcedureTerminee(),
+    test.actionContentieuse &&
+      critereActionContentieuse(test.actionContentieuse),
+    test.typeDecision.length > 0 && critereDecisionsJustice(test.typeDecision),
+    test.piecesProc.length > 0 && critereDocumentsProc(),
+    test.preuvesDiligences && critereDiligences(test.preuvesDiligences),
+  ].filter((critere): critere is CritereEligibilite => !!critere);
 }

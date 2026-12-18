@@ -51,14 +51,14 @@
                 {
                     id: 'deni-de-justice',
                     title: 'Un délai déraisonnable de procédure judiciaire',
-                    url: dysfonctionnementDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
-                    badge: dysfonctionnementDisponible ? null : 'Bientôt disponible',
+                    url: dysfonctionnementDisponible ? null : '',
+                    badge: dysfonctionnementDisponible ? 'Bientôt disponible' : 'Bientôt disponible',
                     description: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
                 },
                 {
                     id: 'scelles',
                     title: 'Un bien immobilier sous scellés',
-                    url: scelleDisponible ? path('public_dysfonctionnement_react', {extra: '', profil: profil}) : '',
+                    url: null,
                     badge: scelleDisponible ? null : 'Bientôt disponible',
                     description: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
                 }

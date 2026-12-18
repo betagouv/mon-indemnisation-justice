@@ -1,7 +1,4 @@
-import {
-  criterePrescription,
-  saveCritere,
-} from "@/apps/public/services/eligibiliteStore";
+import { criterePrescription } from "@/apps/public/services/eligibiliteStore";
 import {
   calculerDateFin,
   calculerPrescription,
@@ -37,12 +34,7 @@ export function StepDateDecision({
     defaultValues: { dateDecision: test?.dateDecision },
     onSubmit: async ({ value, formApi }) => {
       if (formApi.state.isValid) {
-        const critere = criterePrescription(value.dateDecision as Date);
-        if (!critere.rempli) return;
-        manager.modifier({
-          dateDecision: value.dateDecision as unknown as Date,
-        });
-        saveCritere("prescription", critere);
+        if (!criterePrescription(value.dateDecision as Date).rempli) return;
         onSuivant();
       }
     },
@@ -80,6 +72,10 @@ export function StepDateDecision({
         <div className="fr-col-12 fr-col-lg-3">
           <formulaire.Field
             name="dateDecision"
+            listeners={{
+              onChange: ({ value }) =>
+                manager.modifier({ dateDecision: value as unknown as Date }),
+            }}
             children={(field) => (
               <CheckInput
                 label="Date de la décision"
