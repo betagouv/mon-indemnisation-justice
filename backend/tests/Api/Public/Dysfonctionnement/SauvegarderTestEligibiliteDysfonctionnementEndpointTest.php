@@ -8,7 +8,6 @@ use MonIndemnisationJustice\Tests\Controller\PrejudiceControllerTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibiliteDysfonctionnementEndpoint;
 use MonIndemnisationJustice\Entity\DossierType;
-use MonIndemnisationJustice\Entity\PreuvesDiligenceType;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
 use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -26,7 +25,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
         'aUneActionContentieuse' => false,
         'typesDecision' => ['jugement_premiere_instance'],
         'piecesProcedure' => ['acte_introductif', 'ecritures'],
-        'preuvesDiligences' => PreuvesDiligenceType::AVEC_JUSTIFICATIFS,
+        'preuvesDiligences' => true,
     ];
 
     public function setUp(): void
@@ -90,7 +89,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
 
         $this->put([
             ...self::PAYLOAD_ELIGIBLE,
-            'preuvesDiligences' => PreuvesDiligenceType::PAS_DE_DEMARCHE,
+            'preuvesDiligences' => false,
         ]);
 
         $this->assertTrue($this->client->getResponse()->isSuccessful());
@@ -101,7 +100,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
 
         $this->em->clear();
         $test = $this->em->getRepository(TestEligibiliteDysfonctionnement::class)->find($testExistant->id);
-        $this->assertEquals(PreuvesDiligenceType::PAS_DE_DEMARCHE, $test->preuvesDiligences);
+        $this->assertFalse($test->preuvesDiligences);
     }
 
     public function testRetourneNonEligibleSiCritereManquant(): void
@@ -124,7 +123,7 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
             'aUneActionContentieuse' => false,
             'typesDecision' => ['jugement_premiere_instance'],
             'piecesProcedure' => ['acte_introductif'],
-            'preuvesDiligences' => PreuvesDiligenceType::SANS_JUSTIFICATIF,
+            'preuvesDiligences' => true,
         ]);
 
         $this->assertEquals(Response::HTTP_UNPROCESSABLE_ENTITY, $this->client->getResponse()->getStatusCode());

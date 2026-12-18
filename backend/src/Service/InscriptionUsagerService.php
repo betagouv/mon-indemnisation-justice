@@ -12,8 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Logique de création de compte partagée entre l'inscription usager (PP/PM) et l'inscription avocat,
- * qui n'en diffère qu'en ajoutant le rattachement à un Avocat une fois le compte créé.
+ * Logique de création de compte d'un usager (PP/PM).
  */
 class InscriptionUsagerService
 {
