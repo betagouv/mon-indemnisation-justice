@@ -4,7 +4,6 @@ import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import Checkbox from "@codegouvfr/react-dsfr/Checkbox";
 import { PieceProcedure } from "../types";
 import { SchemaEtapePiecesProc } from "../formulaires/eligibilite.schemas";
-import { saveCritere, critereDocumentsProc } from "@/apps/public/services/eligibiliteStore";
 import type { StepProps } from "../types";
 import { NavButtons } from "./NavButtons";
 import { BlockedNavButtons } from "./BlockedNavButtons";
@@ -33,10 +32,8 @@ export function StepPiecesProc({ onPrecedent, onSuivant, onAnnuler, onRetour, is
   const formulaire = useForm({
     validators: { onSubmit: SchemaEtapePiecesProc },
     defaultValues: { piecesProc: test?.piecesProc ?? ([] as PieceProcedure[]) },
-    onSubmit: async ({ value, formApi }) => {
+    onSubmit: async ({ formApi }) => {
       if (formApi.state.isValid) {
-        manager.modifier({ piecesProc: value.piecesProc });
-        saveCritere("documentsProc", critereDocumentsProc());
         onSuivant();
       }
     },
@@ -55,6 +52,9 @@ export function StepPiecesProc({ onPrecedent, onSuivant, onAnnuler, onRetour, is
     >
       <formulaire.Field
         name="piecesProc"
+        listeners={{
+          onChange: ({ value }) => manager.modifier({ piecesProc: value }),
+        }}
         children={(field) => {
           const toggle = (piece: PieceProcedure) => {
             if (piece === PieceProcedure.Aucune) {

@@ -4,7 +4,6 @@ import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import Checkbox from "@codegouvfr/react-dsfr/Checkbox";
 import { TypeDecision } from "../types";
 import { SchemaEtapeTypeDecision } from "../formulaires/eligibilite.schemas";
-import { saveCritere, critereDecisionsJustice } from "@/apps/public/services/eligibiliteStore";
 import type { StepProps } from "../types";
 import { NavButtons } from "./NavButtons";
 import { BlockedNavButtons } from "./BlockedNavButtons";
@@ -29,10 +28,8 @@ export function StepTypeDecision({ onPrecedent, onSuivant, onAnnuler, onRetour, 
   const formulaire = useForm({
     validators: { onSubmit: SchemaEtapeTypeDecision },
     defaultValues: { typeDecision: test?.typeDecision ?? ([] as TypeDecision[]) },
-    onSubmit: async ({ value, formApi }) => {
+    onSubmit: async ({ formApi }) => {
       if (formApi.state.isValid) {
-        manager.modifier({ typeDecision: value.typeDecision });
-        saveCritere("decisionsJustice", critereDecisionsJustice(value.typeDecision));
         onSuivant();
       }
     },
@@ -51,6 +48,9 @@ export function StepTypeDecision({ onPrecedent, onSuivant, onAnnuler, onRetour, 
     >
       <formulaire.Field
         name="typeDecision"
+        listeners={{
+          onChange: ({ value }) => manager.modifier({ typeDecision: value }),
+        }}
         children={(field) => {
           const toggle = (decision: TypeDecision) => {
             if (decision === TypeDecision.Aucune) {

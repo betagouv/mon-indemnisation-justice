@@ -39,6 +39,9 @@ export class TestEligibilite {
 
   public preuvesDiligences?: TypePreuveDiligence;
 
+  /** Étape (ou écran de résultat) à laquelle reprendre le test */
+  public etape?: string;
+
   get estEligible(): boolean {
     return (
       new Date() < (calculerPrescription(this.dateDecision) as Date) &&
