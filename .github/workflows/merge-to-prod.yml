@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: "Merger main dans prod"
-        uses: devmasx/merge-branch@dd60e3efede0524f24d3b0e08222634430dddbdf
+        uses: devmasx/merge-branch@f7d8b47a548a89e7b39208a541b329bf9ad5230a
         with:
           type: now
           from_branch: main
