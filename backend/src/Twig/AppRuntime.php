@@ -4,18 +4,18 @@ namespace MonIndemnisationJustice\Twig;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Entity\Adresse;
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Entity\GeoCodePostal;
 use MonIndemnisationJustice\Entity\GeoDepartement;
 use MonIndemnisationJustice\Entity\Usager;
 use MonIndemnisationJustice\Security\Authenticator\FranceConnectAuthenticator;
 use MonIndemnisationJustice\Service\MontantAfficheur;
+use MonIndemnisationJustice\Service\RegistreFonctionnalites;
 use Pentatrion\ViteBundle\Exception\EntrypointNotFoundException;
 use Pentatrion\ViteBundle\Service\EntrypointsLookup;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Http\FirewallMapInterface;
 use Twig\Extension\RuntimeExtensionInterface;
 
 class AppRuntime implements RuntimeExtensionInterface
@@ -29,8 +29,7 @@ class AppRuntime implements RuntimeExtensionInterface
         protected readonly EntityManagerInterface $em,
         protected readonly UrlGeneratorInterface $router,
         protected readonly FranceConnectAuthenticator $franceConnectAuthenticator,
-        protected readonly FirewallMapInterface $firewallMap,
-        protected readonly Security $security,
+        protected readonly RegistreFonctionnalites $registreFonctionnalites,
         protected readonly MontantAfficheur $montantAfficheur,
     ) {
         $this->publicDirectory = "{$projectDirectory}/public";
@@ -69,6 +68,11 @@ class AppRuntime implements RuntimeExtensionInterface
     public function estViteServerActif(): bool
     {
         return null !== $this->entrypointLookup->getViteServer();
+    }
+
+    public function estPrejudiceActif(string|DossierType $prejudice): bool
+    {
+        return $this->registreFonctionnalites->estPrejudiceActif($prejudice);
     }
 
     public function viteEntreeExiste(string $entree): bool

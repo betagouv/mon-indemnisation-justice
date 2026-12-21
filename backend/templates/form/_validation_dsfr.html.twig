@@ -1,0 +1,45 @@
+{#
+    Validation navigateur des formulaires marqués `data-validation-dsfr` (et `novalidate`, pour masquer les bulles
+    natives) : les règles sont celles des attributs HTML5 générés par le FormType, ce script ne fait que refléter
+    l'état de validité de chaque champ avec les classes d'erreur du DSFR.
+#}
+<script type="module" nonce="{{ csp_nonce('mij-script') }}">
+    for (const formulaire of document.querySelectorAll('form[data-validation-dsfr]')) {
+        // Affiche (message non vide) ou masque (message vide) l'erreur d'un champ
+        const marquer = (champ, message) => {
+            const groupe = champ.closest('[data-dsfr-champ]');
+            if (!groupe) return;
+            const erreur = groupe.querySelector('.fr-error-text');
+            groupe.classList.toggle('fr-input-group--error', !!message);
+            champ.classList.toggle('fr-input--error', !!message);
+            champ.setAttribute('aria-invalid', String(!!message));
+            erreur.textContent = message;
+            erreur.classList.toggle('fr-hidden', !message);
+        };
+        const valider = (champ) => {
+            const valide = champ.checkValidity();
+            // `data-message-format` remplace le message natif (peu explicite) d'un `pattern` non respecté
+            const message = champ.validity.patternMismatch && champ.dataset.messageFormat || champ.validationMessage;
+            marquer(champ, valide ? '' : message);
+            return valide;
+        };
+
+        formulaire.addEventListener('submit', (e) => {
+            const invalides = [...formulaire.elements].filter((champ) => champ.willValidate && !valider(champ));
+            if (invalides.length > 0) {
+                e.preventDefault();
+                invalides[0].focus();
+            }
+        });
+        // Validation à la sortie du champ ; l'erreur est masquée dès que la valeur est modifiée
+        formulaire.addEventListener('focusout', (e) => e.target.willValidate && valider(e.target));
+        formulaire.addEventListener('input', (e) => e.target.getAttribute('aria-invalid') === 'true' && marquer(e.target, ''));
+        // Widget ALTCHA : sa case est cochée par le widget lui-même (sans évènement `input`) une fois la vérification réussie
+        for (const widget of formulaire.querySelectorAll('altcha-widget')) {
+            widget.addEventListener('verified', () => {
+                const caseACocher = widget.querySelector('input[type="checkbox"]');
+                if (caseACocher) marquer(caseACocher, '');
+            });
+        }
+    }
+</script>

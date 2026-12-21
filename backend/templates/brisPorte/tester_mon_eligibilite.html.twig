@@ -9,15 +9,31 @@
 {% endblock stylesheets %}
 
 {% block main %}
-    <div id="react-app"></div>
+    <div class="fr-container fr-my-3w">
+
+        <nav role="navigation" class="fr-breadcrumb" aria-label="vous êtes ici :">
+            <button class="fr-breadcrumb__button" aria-expanded="false" aria-controls="breadcrumb--1">
+                Voir le fil d’Ariane
+            </button>
+            <div class="fr-collapse" id="breadcrumb-1">
+                <ol class="fr-breadcrumb__list">
+                    <li>
+                        <a class="fr-breadcrumb__link" href="/">Accueil</a>
+                    </li>
+                    <li>
+                        <a class="fr-breadcrumb__link" aria-current="page">Vérifier mon éligibilité - bris de porte</a>
+                    </li>
+                </ol>
+            </div>
+        </nav>
+
+        <h1>Vérifier mon éligibilité - bris de porte</h1>
+
+        <div id="react-app" class="fr-col-12 fr-my-2w"></div>
+    </div>
 {% endblock main %}
 
 {% block javascripts %}
-    <script id="react-arguments" type="application/json">
-        {{ { "_token" : form._token.vars.value, "estIssuAttestation": form.estIssuAttestation.vars.value }|json_encode()|raw }}
-
-    </script>
-
     {% if est_vite_server_actif() %}
         {% include '_vite_hmr_extra.html.twig' %}
     {% endif %}

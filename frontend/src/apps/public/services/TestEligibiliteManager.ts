@@ -40,10 +40,7 @@ export class InMemoryTestEligibiliteManager implements TestEligibiliteManagerInt
   }
 
   modifier(modifications: DeepPartial<TestEligibilite>): void {
-    if (!this.test) {
-      throw new Error("Aucun test d'éligibilité en cours");
-    }
-    this.test = plainToClassFromExist(this.test, modifications);
+    this.test = plainToClassFromExist(this.test ?? new TestEligibilite(), modifications);
   }
 
   effacer(): void {
@@ -98,10 +95,7 @@ export class LocalStorageTestEligibiliteManager implements TestEligibiliteManage
   }
 
   modifier(modifications: DeepPartial<TestEligibilite>): void {
-    if (!this.test) {
-      throw new Error("Aucun test d'éligibilité en cours");
-    }
-    this.test = plainToClassFromExist(this.test, modifications);
+    this.test = plainToClassFromExist(this.get() ?? new TestEligibilite(), modifications);
     this.sauvegarder();
   }
 

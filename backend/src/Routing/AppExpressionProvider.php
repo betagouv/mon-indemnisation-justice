@@ -2,6 +2,7 @@
 
 namespace MonIndemnisationJustice\Routing;
 
+use MonIndemnisationJustice\Entity\DossierType;
 use MonIndemnisationJustice\Service\RegistreFonctionnalites;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
@@ -18,7 +19,6 @@ class AppExpressionProvider implements ExpressionFunctionProviderInterface
     public function getFunctions(): array
     {
         return [
-
             new ExpressionFunction(
                 'est_fonctionnalite_active',
                 // compilation : doit produire du *code PHP* (exécuté par le matcher compilé), et non une expression.
@@ -31,6 +31,16 @@ class AppExpressionProvider implements ExpressionFunctionProviderInterface
                 ),
                 // évaluation directe : même logique
                 fn (array $values, string $feature): bool => $this->verificateurFonctionnaliteActive->estActive($feature)
+            ),
+            new ExpressionFunction(
+                'est_prejudice_actif',
+                // compilation : `$prejudice` est le code PHP de l'argument (`'scelle'`, `\constant('…')`, …)
+                static fn (string $prejudice): string => \sprintf(
+                    "(\$context->getParameter('_functions')->get('service')(%s)->estPrejudiceActif(%s))",
+                    var_export(RegistreFonctionnalites::class, true),
+                    $prejudice
+                ),
+                fn (array $values, string|DossierType $prejudice): bool => $this->verificateurFonctionnaliteActive->estPrejudiceActif($prejudice)
             ),
         ];
     }

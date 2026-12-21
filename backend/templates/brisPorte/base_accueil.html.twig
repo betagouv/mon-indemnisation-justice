@@ -1,0 +1,265 @@
+{% extends 'base.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('custom/custom-styles.css') }}" />
+
+    <style>
+        .fr-title-underlined {
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-default-grey);
+        }
+
+        .fr-callout-light {
+            background-color: revert;
+        }
+
+        .fr-radio-group {
+
+            width: 100%;
+            max-width: revert;
+            padding: 1.5rem 2rem;
+            border: 1px solid var(--border-default-blue-france);
+        }
+
+        /* .fr-fieldset et .fr-btn redéfinissent `display`, ce qui neutraliserait l'attribut `hidden` */
+        #situations-votre-panel [hidden] {
+            display: none !important;
+        }
+        /* Icône du titre centrée verticalement dans le padding gauche */
+        .situation__titre {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .situation__titre::before {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-label-blue-ecume);
+        }
+
+        .situation__retour {
+            text-align: right;
+        }
+    </style>
+{% endblock stylesheets %}
+
+{% block main %}
+    <div class="fr-container fr-my-3w">
+        {% block contexte %}{% endblock contexte %}
+    </div>
+
+    <div class="fr-background-alt--blue-cumulus  fr-mb-6w">
+        <div class="fr-container fr-py-4w">
+            <section class="fr-col-12">
+                {% block detail %}{% endblock detail %}
+            </section>
+        </div>
+    </div>
+
+    {#  #}
+    <div class="fr-container fr-my-3w">
+        <section class="fr-col-12">
+
+            <div class="fr-my-3w">
+                <h4 class="fr-text--lg">Deux conditions cumulatives d’indemnisation :</h4>
+                <ul class="fr-my-2w">
+                    <li>
+                        Vous ne devez pas être concerné(e) par l'opération de police judiciaire <br/><b>ET</b>
+                    </li>
+                    <li>
+                        L'opération de police judiciaire doit avoir été réalisée par erreur à votre domicile.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="fr-tabs">
+                <ul class="fr-tabs__list" role="tablist" aria-label="Votre situation">
+                    <li role="presentation">
+                        <button type="button" id="situations-votre" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="situations-votre-panel">
+                            Votre situation
+                        </button>
+                    </li>
+
+                </ul>
+                <div id="situations-votre-panel" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="situations-votre" tabindex="0">
+                    <p>
+                        Vous souhaitez déposer une demande d’indemnisation ? Quelle est votre situation parmi les cas suivants ?
+                    </p>
+
+                    <fieldset class="fr-fieldset" id="situations-liste" aria-labelledby="storybook-form-messages">
+
+                      <div class="fr-fieldset__element">
+                        <div class="fr-radio-group">
+                          <input type="radio" id="radio-1" name="situation" value="1" autocomplete="off">
+                          <label class="fr-label" for="radio-1">
+                              Vous avez reçu un mail d’invitation à la suite de la déclaration des forces de l’ordre
+                          </label>
+                        </div>
+                      </div>
+                      <div class="fr-fieldset__element">
+                        <div class="fr-radio-group">
+                          <input type="radio" id="radio-2" name="situation" value="2" autocomplete="off">
+                          <label class="fr-label" for="radio-2">
+                              Vous avez reçu un avis d’intervention à la suite d’une opération des forces de l’ordre
+                          </label>
+                        </div>
+                      </div>
+                      <div class="fr-fieldset__element">
+                        <div class="fr-radio-group">
+                          <input type="radio" id="radio-3" name="situation" value="3" autocomplete="off">
+                          <label class="fr-label" for="radio-3">
+                              Vous n’avez pas reçu d’attestation ni d’avis d’intervention des forces de l’ordre
+                          </label>
+                        </div>
+                      </div>
+                      <div class="fr-messages-group" id="storybook-form-messages" aria-live="polite">
+                      </div>
+                    </fieldset>
+
+                    {# Situation 1 #}
+                    <div class="situation" id="situation-1" tabindex="-1" hidden>
+                        <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                            <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                <strong>Vous avez reçu un email d’invitation à la suite de la déclaration des forces de l’ordre</strong>
+                            </div>
+                            <div class="fr-col-3 situation__retour">
+                                <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                    Retour à la liste
+                                </button>
+                            </div>
+                        </div>
+
+                        <p>
+                            Les forces de l’ordre ont déjà déclaré le bris de porte au ministère de la Justice et initié votre dossier. Accédez à notre service <b>via le lien d’invitation</b> et complétez votre dossier en joignant les pièces demandées pour l’instruction de votre dossier.
+                        </p>
+
+                        <p>
+                            <b>Attention :</b> Attendez le lien des forces de l’ordre pour créer votre compte. Pensez à vérifier vos courriers indésirables (spams).
+                        </p>
+
+                    </div>
+
+                    {# Situation 2 #}
+                    <div class="situation" id="situation-2" tabindex="-1" hidden>
+
+                        <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                            <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                <strong>Vous avez reçu un avis d’intervention à la suite d’une opération des forces de l’ordre</strong>
+                            </div>
+                            <div class="fr-col-3 situation__retour">
+                                <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                    Retour à la liste
+                                </button>
+                            </div>
+                        </div>
+
+                        <p>
+                            Nous vous invitons à vous rendre au commissariat ou à la brigade de gendarmerie dont les coordonnées figurent sur l’avis d’intervention afin qu’un agent déclare le bris de porte et initie votre dossier de demande d’indemnisation.
+                        </p>
+                        <p>
+                            Vous recevrez ensuite un email avec un lien pour vous connecter à notre service en ligne afin de compléter votre dossier en joignant les pièces demandées pour l’instruction.
+                        </p>
+                    </div>
+
+                    {# Situation 3 #}
+                    <div class="situation" id="situation-3" tabindex="-1" hidden>
+
+                        <div class="fr-grid-row fr-grid-row--middle fr-mb-2w">
+                            <div class="fr-col-9 situation__titre fr-icon-check-line">
+                                <strong>Vous n’avez pas reçu d’attestation ni d’avis d’intervention des forces de l’ordre</strong>
+                            </div>
+                            <div class="fr-col-3 situation__retour">
+                                <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-arrow-go-back-line fr-btn--icon-right" data-retour-liste hidden>
+                                    Retour à la liste
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="fr-grid-row fr-grid-row--center fr-my-3w">
+                            <a href="{{ url('bris_porte_nous_contacter') }}" rel="nofollow" class="fr-btn fr-btn--primary">
+                                Contactez-nous
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="fr-callout fr-callout-light">
+
+                        <b>Bon à savoir :</b>
+                        <br/>
+                        Si un serrurier est intervenu à la demande des forces de l’ordre pour sécuriser votre
+                        logement, <b>vous n’avez pas à régler sa facture</b>. Il vous appartient ensuite de
+                        choisir l’artisan qui va procéder à la réparation de votre porte
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+    </div>
+
+
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script nonce="{{ csp_nonce('mij-script') }}">
+        // Version ES5 pour assurer la compatibilité IE11 et s'aligner avec le DSFR.
+        (function () {
+            var liste = document.getElementById('situations-liste');
+            if (!liste) {
+                return;
+            }
+            var radios = liste.querySelectorAll('input[name="situation"]');
+            var situations = document.querySelectorAll('.situation');
+            var boutonsRetour = document.querySelectorAll('[data-retour-liste]');
+            var i;
+
+            function afficher(valeur) {
+                liste.hidden = !!valeur;
+                for (var j = 0; j < situations.length; j++) {
+                    situations[j].hidden = situations[j].id !== 'situation-' + valeur;
+                }
+            }
+
+            for (i = 0; i < radios.length; i++) {
+                radios[i].addEventListener('change', function (e) {
+                    afficher(e.target.value);
+                    // La liste étant masquée, on déplace le focus sur la situation affichée
+                    document.getElementById('situation-' + e.target.value).focus();
+                });
+            }
+
+            for (i = 0; i < boutonsRetour.length; i++) {
+                boutonsRetour[i].hidden = false;
+                boutonsRetour[i].addEventListener('click', function () {
+                    var coche = liste.querySelector('input[name="situation"]:checked');
+                    afficher(null);
+                    if (coche) {
+                        coche.checked = false;
+                        coche.focus();
+                    }
+                });
+            }
+
+            function reinitialiser() {
+                for (var k = 0; k < radios.length; k++) {
+                    radios[k].checked = false;
+                }
+                afficher(null);
+            }
+
+            reinitialiser();
+            // Retour arrière / avant : la page peut être restaurée depuis le cache (bfcache) avec son état
+            window.addEventListener('pageshow', function (e) {
+                if (e.persisted) {
+                    reinitialiser();
+                }
+            });
+        })();
+    </script>
+{% endblock javascripts %}

@@ -1,0 +1,44 @@
+{% extends 'brisPorte/base_accueil.html.twig' %}
+
+{% block title %} {{ parent() }} - Indemnisation d'un bris de porte pour un particulier{% endblock %}
+
+{% block contexte %}
+
+        {% include 'composant/breadcrumb.html.twig' with {
+            id: 'motif',
+            items: [
+                {label: 'Accueil', url: path('app_homepage')},
+                {label: 'Motif de la demande', url: url('app_homepage_motif', {'profil': 'avocat'})},
+                {label: 'Bris de porte'}
+            ]
+        } only %}
+
+        <a class="fr-btn fr-btn--tertiary fr-icon-arrow-left-line fr-btn--icon-left fr-mb-3w" href="{{ url('app_homepage_motif', {'profil': 'particulier'}) }}">Retour à la liste des motifs</a>
+
+        <h1>Indemnisation d'un bris de porte portée par un avocat</h1>
+
+        <hr>
+
+        <p>
+            Je fais ma démarche en tant que :
+            <span class="fr-text-title--blue-france"><strong>Avocat</strong></span>.
+        </p>
+
+        <p>
+            Motif de la demande :
+            <span class="fr-text-title--blue-france"><strong>Bris de porte</strong></span>.
+        </p>
+{% endblock contexte %}
+
+{% block detail %}
+    <h2>Une démarche simplifiée pour le particulier ou la personne morale</h2>
+
+    <div class="fr-alert fr-alert--warning">
+        <p>
+            Afin de faciliter le traitement des demandes d'indemnisation relatives aux bris de porte, la personne concernée
+            est invitée à effectuer directement sa démarche en choisissant s'il est un particulier ou une personne morale.
+        </p>
+    </div>
+
+
+{% endblock detail %}
