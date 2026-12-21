@@ -38,9 +38,9 @@
                     {% form_theme form 'form/dsfr.html.twig' %}
 
                     <p>
-                        Pour déposer votre dossier, il faut une déclaration des forces de l’ordre.Vous ne l’avez pas ? Ce
-                        n’est
-                        pas grave. Nous pouvons la demander pour vous. Remplissez ce petit formulaire. Cela prend 2 minutes.
+                        Pour déposer votre demande d’indemnisation, une déclaration des forces de l’ordre est nécessaire.
+                        Si vous ne disposez pas de ce document, nous pouvons en faire la demande auprès du service concerné.
+                        Pour cela, il vous suffit de compléter le formulaire ci-dessous :
                     </p>
                     <p class="fr-text--sm fr-mb-3w">Tous les champs sont obligatoires.</p>
 
@@ -66,11 +66,6 @@
                         <div class="fr-fieldset__element">{{ form_row(form.message) }}</div>
                         <div class="fr-fieldset__element">{{ form_row(form.altcha) }}</div>
                     </fieldset>
-
-                    <p class="fr-my-3v fr-text--sm">
-                        Après l’envoi, notre réponse peut prendre jusqu’à 7 jours ouvrés. Merci de ne remplir le formulaire
-                        qu’une seule fois.
-                    </p>
 
                     <button type="submit" class="fr-btn">Envoyer</button>
 
