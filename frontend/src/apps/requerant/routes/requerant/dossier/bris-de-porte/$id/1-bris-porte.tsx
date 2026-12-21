@@ -134,6 +134,8 @@ function Etape1BrisPorte() {
       } else {
         // Enregistrer le brouillon...
         if (formApi.state.isValid) {
+          // Reporter les dernières saisies, que l'écouteur `onChange` (différé de 500 ms) n'a peut-être pas encore prises en compte
+          dossierManager.modifier(dossier.id, value);
           await dossierManager.enregistrer(dossier.id);
           // ...et passer à l'étape suivante
           await naviguer({

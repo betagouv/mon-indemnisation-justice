@@ -48,9 +48,10 @@ export default defineConfig({
     ...(process.env.CI
         ? {
             webServer: {
-                command: `cd ../backend && APP_ENV=${process.env.APP_ENV ?? "ci"} symfony server:start --allow-http --no-tls`,
+                // Serveur web intégré de PHP
+                command: `cd ../backend && APP_ENV=${process.env.APP_ENV ?? "ci"} PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8000 -t public ../end2end/router.php`,
                 url: "http://127.0.0.1:8000",
-                reuseExistingServer: !process.env.CI,
+                reuseExistingServer: true,
             },
         }
         : {}),

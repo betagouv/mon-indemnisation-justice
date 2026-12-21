@@ -14,7 +14,7 @@ class TestEligibiliteDysfonctionnementTest extends TestCase
     {
         return [
             'procedureTerminee' => true,
-            'dateDecision' => new \DateTimeImmutable(date('Y', strtotime('-1 year')) . '-06-15'),
+            'dateDecision' => new \DateTimeImmutable(date('Y', strtotime('-1 year')).'-06-15'),
             'aUneActionContentieuse' => false,
             'typesDecision' => ['jugement_premiere_instance'],
             'piecesProcedure' => ['acte_introductif', 'ecritures'],

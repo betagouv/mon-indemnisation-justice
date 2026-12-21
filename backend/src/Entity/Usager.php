@@ -7,19 +7,15 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Mapping as ORM;
-use MonIndemnisationJustice\Entity\Metadonnees\NavigationRequerant;
 use MonIndemnisationJustice\Repository\UsagerRepository;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UsagerRepository::class)]
 #[ORM\Table(name: 'usagers')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_SUB', fields: ['sub'])]
 #[ORM\HasLifecycleCallbacks]
-#[UniqueEntity(fields: ['email'], message: 'Cette adresse courriel est déjà utilisée')]
 #[\AllowDynamicProperties]
 class Usager implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -40,8 +36,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
     protected bool $estVerifieCourriel = false;
 
     #[ORM\Column(length: 180)]
-    #[Assert\NotBlank(message: 'L\'adresse courriel est obligatoire')]
-    #[Assert\Email(message: "L'adresse courriel n'est pas valide")]
     protected ?string $email = null;
 
     /**
@@ -68,9 +62,6 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToOne(targetEntity: Personne::class, cascade: ['persist', 'remove'])]
     #[ORM\JoinColumn(nullable: false)]
     protected Personne $personne;
-
-    #[ORM\Column(type: 'json', nullable: true)]
-    protected ?array $navigation = null;
 
     public function __construct()
     {
@@ -108,7 +99,15 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->id;
     }
 
+    /**
+     * @deprecated préférer `getCourriel())`
+     */
     public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function getCourriel(): ?string
     {
         return $this->email;
     }
@@ -271,6 +270,18 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    public function isPersonneMorale(): bool
+    {
+        return $this->isPersonneMorale;
+    }
+
+    public function setIsPersonneMorale(bool $isPersonneMorale): static
+    {
+        $this->isPersonneMorale = $isPersonneMorale;
+
+        return $this;
+    }
+
     public function getPersonne(): Personne
     {
         return $this->personne;
@@ -301,15 +312,20 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->dossiers->filter(fn (Dossier $dossier) => !$dossier->estDepose())->count();
     }
 
-    public function getNavigation(): ?NavigationRequerant
+    public static function creerDepuisDeclaration(DeclarationFDOBrisPorte $declaration): self
     {
-        return null !== $this->navigation ? NavigationRequerant::depuisArray($this->navigation ?? []) : null;
-    }
+        $coordonneesRequerant = $declaration->getCoordonneesRequerant();
 
-    public function setNavigation(array|NavigationRequerant|null $navigation): Usager
-    {
-        $this->navigation = $navigation instanceof NavigationRequerant ? $navigation->versArray() : $navigation;
-
-        return $this;
+        return new self()
+            ->setEmail($coordonneesRequerant->getCourriel())
+            ->setPersonne(
+                new Personne()
+                    ->setCivilite($coordonneesRequerant->getCivilite())
+                    ->setPrenom($coordonneesRequerant->getPrenom())
+                    ->setCourriel($coordonneesRequerant->getCourriel())
+                    ->setTelephone($coordonneesRequerant->getTelephone())
+                    ->setNom($coordonneesRequerant->getNom())
+                    ->setNomNaissance($coordonneesRequerant->getNom())
+            );
     }
 }

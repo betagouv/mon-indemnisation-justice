@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {connexionAgent} from "../../helpers";
+import {connexionAgent} from "~helpers";
 
 test("FDO - Policier - s'affecter à un établissement", async ({browser}) => {
     // Démarrer une session incognito pour éviter les effets de bord des sessions en cookie

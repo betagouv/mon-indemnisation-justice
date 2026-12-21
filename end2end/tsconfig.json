@@ -4,11 +4,16 @@
     "module": "ESNext",
     "lib": [
       "ESNext",
-      "DOM",
+      "DOM"
     ],
     "types": [
       "node"
     ],
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "~helpers": ["./helpers/index.ts"],
+      "~helpers/*": ["./helpers/*"]
+    }
   }
 }

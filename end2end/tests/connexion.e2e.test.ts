@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {connexionFranceConnect} from "./helpers";
+import {connexionFranceConnect} from "~helpers";
 
 test.describe('navigation', () => {
     test.beforeEach(async ({browser}) => {

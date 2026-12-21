@@ -1,10 +1,6 @@
 import {test} from "@playwright/test";
-import * as path from "node:path";
-import {fileURLToPath} from "url";
-import {connexionAgent, getTitre} from "../../helpers";
+import {connexionAgent, getRessource, getTitre} from "~helpers";
 import {expect} from "./expect";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test("signer l'arrêté de paiement", async ({browser}) => {
     // Démarrer une session incognito pour éviter les effets de bord des sessions en cookie
@@ -60,7 +56,7 @@ test("signer l'arrêté de paiement", async ({browser}) => {
         // Téléverser l'arrêté de paiement signé
         await modaleSignature
             .getByLabel("Téléverser le fichier pour signature")
-            .setInputFiles(path.join(__dirname, "../../ressources/arrete_de_paiement.pdf"));
+            .setInputFiles(getRessource("arrete_de_paiement.pdf"));
 
 
         // Signer et envoyer pour paiement
