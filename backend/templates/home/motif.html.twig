@@ -46,21 +46,21 @@
                     id: 'bris-de-porte',
                     title: 'Un bris de porte',
                     url: path('bris_porte_accueil_' ~ profil),
-                    description: "Porte ou local forcé par erreur lors d'une opération de police ou de gendarmerie.",
+                    description: "Porte d'un logement ou d'un local forcée par erreur lors d'une opération de police judiciaire.",
                 },
                 {
                     id: 'deni-de-justice',
                     title: 'Un délai déraisonnable de procédure judiciaire',
                     url: dysfonctionnementDisponible ? null : '',
                     badge: dysfonctionnementDisponible ? 'Bientôt disponible' : 'Bientôt disponible',
-                    description: "Procédure anormalement longue devant un tribunal judiciaire ou un conseil de prud'hommes.",
+                    description: "Procédure anormalement longue devant une juridiction de l'ordre judiciaire (tribunal judiciaire, conseil de prud'hommes, cour d'appel, etc.).",
                 },
                 {
                     id: 'scelles',
                     title: 'Un bien immobilier sous scellés',
                     url: null,
                     badge: scelleDisponible ? null : 'Bientôt disponible',
-                    description: "Bien saisi lors d'une enquête ou d'un procès, puis perdu, dégradé ou restitué tardivement.",
+                    description: "Perte de revenus locatifs liée à l'indisponibilité d'un logement placé sous scellé judiciaires.",
                 }
             ] %}
             <div class="fr-grid-row fr-grid-row--gutters">
