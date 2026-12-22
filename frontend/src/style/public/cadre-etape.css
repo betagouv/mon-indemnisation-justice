@@ -1,0 +1,4 @@
+/** Cadre d'une étape du test d'éligibilité (titre, séparateur, question et réponses) **/
+.mij-cadre-etape {
+    border: 1px solid var(--border-default-grey);
+}

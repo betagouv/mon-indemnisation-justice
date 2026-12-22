@@ -1,8 +1,8 @@
 import "reflect-metadata";
 import { instanceToPlain, plainToClassFromExist, plainToInstance } from "class-transformer";
 import { injectable, ServiceIdentifier } from "inversify";
-import { TestEligibilite } from "@/apps/public/models/TestEligibilite";
-import { ActionContentieuse } from "@/apps/public/components/types";
+import { TestEligibiliteDelaiDeraisonnable } from "@/apps/public/delaiDeraisonnable/models/TestEligibiliteDelaiDeraisonnable";
+import { ActionContentieuse } from "@/apps/public/delaiDeraisonnable/components/types";
 
 // Source - https://stackoverflow.com/a/61132308
 // Posted by Terry, modified by community. See post 'Timeline' for change history
@@ -13,34 +13,34 @@ export type DeepPartial<T> = T extends object
     }
   : T;
 
-export interface TestEligibiliteManagerInterface {
-  get(): TestEligibilite | undefined;
-  creer(): TestEligibilite;
-  modifier(modifications: DeepPartial<TestEligibilite>): void;
+export interface TestEligibiliteDelaiDeraisonnableManagerInterface {
+  get(): TestEligibiliteDelaiDeraisonnable | undefined;
+  creer(): TestEligibiliteDelaiDeraisonnable;
+  modifier(modifications: DeepPartial<TestEligibiliteDelaiDeraisonnable>): void;
   effacer(): void;
   soumettre(): Promise<void>;
 }
 
-export namespace TestEligibiliteManagerInterface {
-  export const $: ServiceIdentifier<TestEligibiliteManagerInterface> = Symbol(
-    "TestEligibiliteManagerInterface",
+export namespace TestEligibiliteDelaiDeraisonnableManagerInterface {
+  export const $: ServiceIdentifier<TestEligibiliteDelaiDeraisonnableManagerInterface> = Symbol(
+    "TestEligibiliteDelaiDeraisonnableManagerInterface",
   );
 }
 
-export class InMemoryTestEligibiliteManager implements TestEligibiliteManagerInterface {
-  private test?: TestEligibilite;
+export class InMemoryTestEligibiliteDelaiDeraisonnableManager implements TestEligibiliteDelaiDeraisonnableManagerInterface {
+  private test?: TestEligibiliteDelaiDeraisonnable;
 
-  get(): TestEligibilite | undefined {
+  get(): TestEligibiliteDelaiDeraisonnable | undefined {
     return this.test;
   }
 
-  creer(): TestEligibilite {
-    this.test = new TestEligibilite();
+  creer(): TestEligibiliteDelaiDeraisonnable {
+    this.test = new TestEligibiliteDelaiDeraisonnable();
     return this.test;
   }
 
-  modifier(modifications: DeepPartial<TestEligibilite>): void {
-    this.test = plainToClassFromExist(this.test ?? new TestEligibilite(), modifications);
+  modifier(modifications: DeepPartial<TestEligibiliteDelaiDeraisonnable>): void {
+    this.test = plainToClassFromExist(this.test ?? new TestEligibiliteDelaiDeraisonnable(), modifications);
   }
 
   effacer(): void {
@@ -55,7 +55,7 @@ export class InMemoryTestEligibiliteManager implements TestEligibiliteManagerInt
   }
 }
 
-type StockageTestEligibilite = {
+type StockageTestEligibiliteDelaiDeraisonnable = {
   data: Record<string, unknown>;
   expiresAt: string;
 };
@@ -64,23 +64,23 @@ const CLEF_STOCKAGE = "dys_test_eligibilite";
 const TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 @injectable()
-export class LocalStorageTestEligibiliteManager implements TestEligibiliteManagerInterface {
-  private test?: TestEligibilite;
+export class LocalStorageTestEligibiliteDelaiDeraisonnableManager implements TestEligibiliteDelaiDeraisonnableManagerInterface {
+  private test?: TestEligibiliteDelaiDeraisonnable;
 
-  get(): TestEligibilite | undefined {
+  get(): TestEligibiliteDelaiDeraisonnable | undefined {
     if (this.test) return this.test;
 
     try {
       const raw = localStorage.getItem(CLEF_STOCKAGE);
       if (!raw) return undefined;
 
-      const stockage: StockageTestEligibilite = JSON.parse(raw);
+      const stockage: StockageTestEligibiliteDelaiDeraisonnable = JSON.parse(raw);
       if (new Date() > new Date(stockage.expiresAt)) {
         localStorage.removeItem(CLEF_STOCKAGE);
         return undefined;
       }
 
-      this.test = plainToInstance(TestEligibilite, stockage.data);
+      this.test = plainToInstance(TestEligibiliteDelaiDeraisonnable, stockage.data);
       return this.test;
     } catch {
       this.effacer();
@@ -88,14 +88,14 @@ export class LocalStorageTestEligibiliteManager implements TestEligibiliteManage
     }
   }
 
-  creer(): TestEligibilite {
-    this.test = new TestEligibilite();
+  creer(): TestEligibiliteDelaiDeraisonnable {
+    this.test = new TestEligibiliteDelaiDeraisonnable();
     this.sauvegarder();
     return this.test;
   }
 
-  modifier(modifications: DeepPartial<TestEligibilite>): void {
-    this.test = plainToClassFromExist(this.get() ?? new TestEligibilite(), modifications);
+  modifier(modifications: DeepPartial<TestEligibiliteDelaiDeraisonnable>): void {
+    this.test = plainToClassFromExist(this.get() ?? new TestEligibiliteDelaiDeraisonnable(), modifications);
     this.sauvegarder();
   }
 
@@ -128,7 +128,7 @@ export class LocalStorageTestEligibiliteManager implements TestEligibiliteManage
   }
 
   private sauvegarder(): void {
-    const stockage: StockageTestEligibilite = {
+    const stockage: StockageTestEligibiliteDelaiDeraisonnable = {
       data: instanceToPlain(this.test) as Record<string, unknown>,
       expiresAt: new Date(Date.now() + TTL_MS).toISOString(),
     };

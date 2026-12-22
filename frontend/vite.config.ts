@@ -142,8 +142,8 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
       rolldownOptions: {
         input: {
           // Espace public
-          "public/tester_mon_eligibilite":
-            "./src/apps/public/tester_mon_eligibilite.tsx",
+          "public/delaiDeraisonnable/tester_mon_eligibilite":
+            "./src/apps/public/delaiDeraisonnable/tester_mon_eligibilite.tsx",
           // Espace requérant
           "requerant/dossier/tester_mon_eligibilite":
             "./src/apps/requerant/dossier/tester_mon_eligibilite.tsx",

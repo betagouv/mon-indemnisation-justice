@@ -1,14 +1,16 @@
 import { Container } from "inversify";
 import {
-  LocalStorageTestEligibiliteManager,
-  TestEligibiliteManagerInterface,
-} from "@/apps/public/services/TestEligibiliteManager";
+  LocalStorageTestEligibiliteDelaiDeraisonnableManager,
+  TestEligibiliteDelaiDeraisonnableManagerInterface,
+} from "@/apps/public/delaiDeraisonnable/services/TestEligibiliteDelaiDeraisonnableManager";
 
 const container: Container = new Container();
 
 container
-  .bind<TestEligibiliteManagerInterface>(TestEligibiliteManagerInterface.$)
-  .to(LocalStorageTestEligibiliteManager)
+  .bind<TestEligibiliteDelaiDeraisonnableManagerInterface>(
+    TestEligibiliteDelaiDeraisonnableManagerInterface.$,
+  )
+  .to(LocalStorageTestEligibiliteDelaiDeraisonnableManager)
   .inSingletonScope();
 
 export { container };

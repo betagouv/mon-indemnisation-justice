@@ -1,5 +1,4 @@
-export const TOTAL_STEPS = 6;
-
+export { CadreEtape } from "./CadreEtape";
 export { ConditionalButtonsGroup } from "./ConditionalButtonsGroup";
 export { NavButtons } from "./NavButtons";
 export { BlockedNavButtons } from "./BlockedNavButtons";

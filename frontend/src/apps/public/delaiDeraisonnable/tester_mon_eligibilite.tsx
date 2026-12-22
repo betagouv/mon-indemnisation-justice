@@ -1,5 +1,5 @@
 import "@/apps/_init.ts";
-import { TesterMonEligibilite } from "@/apps/public/components/tester-eligibilite/TesterMonEligibilite";
+import { TesterMonEligibilite } from "@/apps/public/delaiDeraisonnable/components/testerEligibilite/TesterMonEligibilite";
 import { container } from "@/apps/public/container";
 import { startReactDsfr } from "@codegouvfr/react-dsfr/spa";
 import { ColorScheme } from "@codegouvfr/react-dsfr/useIsDark";
@@ -12,7 +12,7 @@ startReactDsfr({
     (localStorage.getItem("scheme") as ColorScheme) ?? "system",
 });
 
-// Arguments injectés par Symfony dans le HTML initial (cf. templates/delai_deraisonnable/tester_mon_eligibilite.html.twig)
+// Arguments injectés par Symfony dans le HTML initial (cf. templates/delaiDeraisonnable/tester_mon_eligibilite.html.twig)
 const args: { connecte?: boolean } = JSON.parse(
   document.getElementById("react-arguments")?.textContent || "{}",
 );

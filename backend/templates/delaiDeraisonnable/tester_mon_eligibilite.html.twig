@@ -5,7 +5,7 @@
 {% block stylesheets %}
     {{ parent() }}
 
-    {{ vite_entry_link_tags('public/tester_mon_eligibilite') }}
+    {{ vite_entry_link_tags('public/delaiDeraisonnable/tester_mon_eligibilite') }}
 {% endblock stylesheets %}
 
 {% block main %}
@@ -21,7 +21,7 @@
         {% include '_vite_hmr_extra.html.twig' %}
     {% endif %}
 
-    {{ vite_entry_script_tags('public/tester_mon_eligibilite') }}
+    {{ vite_entry_script_tags('public/delaiDeraisonnable/tester_mon_eligibilite') }}
 
     {{ parent() }}
 {% endblock javascripts %}
