@@ -1,7 +1,7 @@
 import {
   calculerDateFin,
   calculerPrescription,
-} from "@/apps/public/services/prescription";
+} from "@/apps/public/delaiDeraisonnable/services/prescription";
 import { describe, expect, it } from "vitest";
 
 describe("calculerPrescription", () => {

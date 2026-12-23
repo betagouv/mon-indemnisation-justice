@@ -22,7 +22,7 @@ class DelaiDeraisonnableController extends AbstractController
     )]
     public function tester(): Response
     {
-        return $this->render('delai_deraisonnable/tester_mon_eligibilite.html.twig', [
+        return $this->render('delaiDeraisonnable/tester_mon_eligibilite.html.twig', [
             // Un visiteur garde son test dans le navigateur ; un requérant connecté l'enregistre aussi côté serveur
             'react' => ['connecte' => $this->getUser() instanceof Usager],
         ]);

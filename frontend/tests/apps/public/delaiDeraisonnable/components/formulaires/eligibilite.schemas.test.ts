@@ -4,7 +4,7 @@ import {
   SchemaEtapeDiligences,
   SchemaEtapePiecesProc,
   SchemaEtapeTypeDecision,
-} from "@/apps/public/components/formulaires/eligibilite.schemas.ts";
+} from "@/apps/public/delaiDeraisonnable/components/formulaires/eligibilite.schemas.ts";
 import { describe, expect, it } from "vitest";
 
 describe("SchemaEtapeDateDecision", () => {
@@ -114,7 +114,12 @@ describe("SchemaEtapePiecesProc", () => {
   it("accepte plusieurs pièces", () => {
     expect(
       SchemaEtapePiecesProc.safeParse({
-        piecesProc: ["acte_introductif", "ecritures", "documents_procedure"],
+        piecesProc: [
+          "acte_introductif",
+          "ecritures",
+          "convocations",
+          "documents_procedure",
+        ],
       }).success,
     ).toBe(true);
   });
@@ -143,17 +148,22 @@ describe("SchemaEtapePiecesProc", () => {
 describe("SchemaEtapeDiligences", () => {
   it("accepte true", () => {
     expect(
-      SchemaEtapeDiligences.safeParse({
-        preuvesDiligences: "sans_justificatif",
-      }).success,
+      SchemaEtapeDiligences.safeParse({ preuvesDiligences: true }).success,
     ).toBe(true);
   });
 
   it("accepte false", () => {
     expect(
-      SchemaEtapeDiligences.safeParse({ preuvesDiligences: "pas_de_demarche" })
-        .success,
+      SchemaEtapeDiligences.safeParse({ preuvesDiligences: false }).success,
     ).toBe(true);
+  });
+
+  it("rejette une ancienne réponse au format texte", () => {
+    expect(
+      SchemaEtapeDiligences.safeParse({
+        preuvesDiligences: "avec_justificatifs",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejette si non renseigné", () => {

@@ -10,6 +10,7 @@ const valeursTypeDecision = [
 const valeursPieceProcedure = [
   PieceProcedure.ActeIntroductif,
   PieceProcedure.Ecritures,
+  PieceProcedure.Convocations,
   PieceProcedure.Echanges,
   PieceProcedure.DocumentsProcedure,
 ] as const;
@@ -47,8 +48,5 @@ export const SchemaEtapePiecesProc = z.object({
 });
 
 export const SchemaEtapeDiligences = z.object({
-  preuvesDiligences: z.enum(
-    ["avec_justificatifs", "sans_justificatif", "pas_de_demarche"],
-    { error: "Veuillez répondre à cette question" },
-  ),
+  preuvesDiligences: z.boolean({ error: "Veuillez répondre à cette question" }),
 });

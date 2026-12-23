@@ -139,6 +139,16 @@ class SauvegarderTestEligibiliteDysfonctionnementEndpointTest extends PrejudiceC
         $this->assertEquals(Response::HTTP_UNPROCESSABLE_ENTITY, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testConvocationsAccepteesCommePieceProcedure(): void
+    {
+        $this->put([
+            ...self::PAYLOAD_ELIGIBLE,
+            'piecesProcedure' => ['acte_introductif', 'convocations'],
+        ]);
+
+        $this->assertTrue($this->client->getResponse()->isSuccessful());
+    }
+
     public function testErreurValidationSiAucuneEnTypesDecision(): void
     {
         $this->put([
