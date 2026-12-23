@@ -8,6 +8,7 @@ use MonIndemnisationJustice\Api\Public\Dysfonctionnement\SauvegarderTestEligibil
 use MonIndemnisationJustice\Entity\Personne;
 use MonIndemnisationJustice\Entity\TestEligibiliteDysfonctionnement;
 use MonIndemnisationJustice\Entity\Usager;
+use MonIndemnisationJustice\Enum\ProfilInscription;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -28,18 +29,12 @@ class InscriptionUsagerService
      */
     public function creerUsager(InscriptionUsagerInput $input, Request $request): Usager
     {
+        $courriel = strtolower($input->courriel);
+
         $usager = new Usager()
-            ->setEmail($input->courriel)
-            ->setPersonne(
-                new Personne()
-                    ->setCivilite($input->civilite)
-                    ->setPrenom($input->prenom)
-                    ->setNom($input->nom)
-                    ->setNomNaissance($input->nomNaissance ?? $input->nom)
-                    ->setCourriel($input->courriel)
-                    ->setTelephone($input->telephone)
-            )
-            ->setIsPersonneMorale($input->estPersonneMorale);
+            ->setEmail($courriel)
+            ->setPersonne(new Personne()->setCourriel($courriel))
+            ->setIsPersonneMorale(ProfilInscription::PERSONNE_MORALE === $input->profil);
 
         $usager->setPassword($this->userPasswordHasher->hashPassword($usager, $input->motDePasse));
         $usager->genererJetonVerification();
@@ -63,7 +58,7 @@ class InscriptionUsagerService
         $this->mailer
             ->toRequerant($usager)
             ->subject("Activation de votre compte sur l'application Mon Indemnisation Justice")
-            ->htmlTemplate('email/inscription_a_finaliser.html.twig', ['usager' => $usager])
+            ->htmlTemplate('email/delaiDeraisonnable/activation_compte.html.twig', ['usager' => $usager])
             ->send();
     }
 }

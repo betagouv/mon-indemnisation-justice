@@ -10,6 +10,9 @@ import { BlockedNavButtons } from "./BlockedNavButtons";
 import { CadreEtape } from "./CadreEtape";
 import { ConditionalButtonsGroup } from "./ConditionalButtonsGroup";
 
+const URL_CREATION_COMPTE = "/delai-deraisonnable/creation-de-compte";
+const LIBELLE_CREATION_COMPTE = "Créer un compte pour déposer un dossier";
+
 export function StepDiligences({
   onPrecedent,
   onSuivant,
@@ -153,14 +156,12 @@ export function StepDiligences({
                     }
                   : preuvesDiligences === true
                     ? {
-                        linkProps: { href: "/connexion" },
-                        children:
-                          "Connectez-vous pour continuer vers le dépôt de dossier",
+                        linkProps: { href: URL_CREATION_COMPTE },
+                        children: LIBELLE_CREATION_COMPTE,
                       }
                     : {
                         nativeButtonProps: { type: "button", disabled: true },
-                        children:
-                          "Connectez-vous pour continuer vers le dépôt de dossier",
+                        children: LIBELLE_CREATION_COMPTE,
                       },
               ]}
             />

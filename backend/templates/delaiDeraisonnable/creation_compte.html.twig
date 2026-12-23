@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ parent() }} - Délai déraisonnable : créer un compte{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+
+    {{ vite_entry_link_tags('public/delaiDeraisonnable/creation_compte') }}
+{% endblock stylesheets %}
+
+{% block main %}
+    <div id="react-app"></div>
+{% endblock main %}
+
+{% block javascripts %}
+    <script id="react-arguments" type="application/json">
+        {{ react|default({})|json_encode()|raw }}
+    </script>
+
+    {% if est_vite_server_actif() %}
+        {% include '_vite_hmr_extra.html.twig' %}
+    {% endif %}
+
+    {{ vite_entry_script_tags('public/delaiDeraisonnable/creation_compte') }}
+
+    {{ parent() }}
+{% endblock javascripts %}
