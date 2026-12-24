@@ -144,6 +144,8 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
           // Espace public
           "public/delaiDeraisonnable/tester_mon_eligibilite":
             "./src/apps/public/delaiDeraisonnable/tester_mon_eligibilite.tsx",
+          "public/delaiDeraisonnable/creation_compte":
+            "./src/apps/public/delaiDeraisonnable/creation_compte.tsx",
           // Espace requérant
           "requerant/dossier/tester_mon_eligibilite":
             "./src/apps/requerant/dossier/tester_mon_eligibilite.tsx",
