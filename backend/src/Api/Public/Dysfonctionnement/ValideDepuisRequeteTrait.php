@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * du format `{erreur: "..."}` de l'ApiExceptionListener global, qui ne s'applique pas à ces routes puisqu'elles
  * répondent elles-mêmes avant qu'une exception ne soit levée.
  *
- * Utilisé par InscrireUsagerEndpoint, seul consommateur de ce contrat pour l'instant.
+ * Utilisé par InscrireUsagerEndpoint et EnregistrerInformationsPersonnellesEndpoint.
  */
 trait ValideDepuisRequeteTrait
 {

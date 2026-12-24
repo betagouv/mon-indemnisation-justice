@@ -153,6 +153,8 @@ export default defineConfig(({ mode }: UserConfig): UserConfig => {
             "./src/apps/requerant/dossier/inscription.tsx",
           "requerant/dossier/connexion":
             "./src/apps/requerant/dossier/connexion.tsx",
+          "requerant/informations_personnelles":
+            "./src/apps/requerant/informations_personnelles.tsx",
           requerant: "./src/apps/requerant/requerant.tsx",
           // Espace agent FIP6
           "agent/fip6": "./src/apps/agent/fip6/fip6.tsx",

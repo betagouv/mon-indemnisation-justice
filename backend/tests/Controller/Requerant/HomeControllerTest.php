@@ -4,6 +4,7 @@ namespace MonIndemnisationJustice\Tests\Controller\Requerant;
 
 use Doctrine\ORM\EntityManagerInterface;
 use MonIndemnisationJustice\Controller\Requerant\HomeController;
+use MonIndemnisationJustice\Entity\Personne;
 use MonIndemnisationJustice\Entity\Usager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -31,5 +32,29 @@ class HomeControllerTest extends WebTestCase
 
         // Plus de redirection backend, c'est le router React qui renverra vers le dossier à finaliser
         $this->assertTrue($this->client->getResponse()->isSuccessful());
+    }
+
+    /**
+     * ETQ usager dont les informations personnelles ne sont pas renseignées, je suis redirigé vers le formulaire
+     * quel que soit l'écran demandé.
+     */
+    public function testUsagerSansIdentiteRedirigeVersLesInformationsPersonnelles(): void
+    {
+        $usager = new Usager()
+            ->setEmail('nouvel.usager@courriel.fr')
+            ->setPersonne(new Personne()->setCourriel('nouvel.usager@courriel.fr'))
+            ->setPassword('x');
+        $this->em->persist($usager);
+        $this->em->flush();
+        $this->client->loginUser($usager, 'requerant');
+
+        $this->client->request('GET', '/requerant');
+        $this->assertResponseRedirects('/requerant/informations-personnelles');
+
+        $this->client->request('GET', '/requerant/mes-demandes');
+        $this->assertResponseRedirects('/requerant/informations-personnelles');
+
+        $this->client->request('GET', '/requerant/informations-personnelles');
+        $this->assertResponseIsSuccessful();
     }
 }

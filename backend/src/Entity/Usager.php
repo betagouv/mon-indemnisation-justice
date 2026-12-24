@@ -282,6 +282,14 @@ class Usager implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Les informations personnelles sont complètes lorsque la personne rattachée au compte est identifiée.
+     */
+    public function estProfilComplet(): bool
+    {
+        return $this->personne->estIdentifiee();
+    }
+
     public function getPersonne(): Personne
     {
         return $this->personne;

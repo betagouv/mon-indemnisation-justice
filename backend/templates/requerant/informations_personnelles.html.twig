@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{# Affiche l'en-tête de l'usager connecté (compte, déconnexion) et masque la navigation du site public #}
+{% set en_tete_usager = true %}
+
+{% block title %}{{ parent() }} - Vos informations personnelles{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+
+    {{ vite_entry_link_tags('requerant/informations_personnelles') }}
+{% endblock stylesheets %}
+
+{% block main %}
+    <div id="react-app"></div>
+{% endblock main %}
+
+{% block javascripts %}
+    <script id="react-arguments" type="application/json">
+        {{ react|default({})|json_encode()|raw }}
+    </script>
+
+    {% if est_vite_server_actif() %}
+        {% include '_vite_hmr_extra.html.twig' %}
+    {% endif %}
+
+    {{ vite_entry_script_tags('requerant/informations_personnelles') }}
+
+    {{ parent() }}
+{% endblock javascripts %}

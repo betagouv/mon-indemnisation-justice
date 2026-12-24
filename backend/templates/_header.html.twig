@@ -28,11 +28,24 @@
                 <div class="fr-header__tools">
                     <div class="fr-header__tools-links">
                         <ul class="fr-btns-group">
-                            <li>
-                                <a class="fr-btn fr-m-0  fr-icon-lock-line" href="{{ path('securite_connexion') }}">
-                                    Se connecter
-                                </a>
-                            </li>
+                            {% if en_tete_usager|default(false) %}
+                                <li>
+                                    <a class="fr-btn fr-m-0 fr-icon-account-circle-line" href="{{ path('requerant_informations_personnelles') }}">
+                                        Mon compte
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="fr-btn fr-m-0 fr-icon-logout-box-r-line" href="{{ path('requerant_deconnexion') }}">
+                                        Se déconnecter
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <a class="fr-btn fr-m-0  fr-icon-lock-line" href="{{ path('securite_connexion') }}">
+                                        Se connecter
+                                    </a>
+                                </li>
+                            {% endif %}
                         </ul>
                     </div>
                     <div class="fr-header__search fr-modal" id="modal-474">
@@ -53,14 +66,24 @@
                 </button>
                 <div class="fr-header__menu-links">
                     <ul class="fr-btns-group">
-                        <li>
-                            <a class="fr-btn fr-m-0 fr-icon-lock-line" href="{{ path('securite_connexion') }}">Se
-                                connecter</a>
-                        </li>
+                        {% if en_tete_usager|default(false) %}
+                            <li>
+                                <a class="fr-btn fr-m-0 fr-icon-account-circle-line" href="{{ path('requerant_informations_personnelles') }}">Mon compte</a>
+                            </li>
+                            <li>
+                                <a class="fr-btn fr-m-0 fr-icon-logout-box-r-line" href="{{ path('requerant_deconnexion') }}">Se déconnecter</a>
+                            </li>
+                        {% else %}
+                            <li>
+                                <a class="fr-btn fr-m-0 fr-icon-lock-line" href="{{ path('securite_connexion') }}">Se
+                                    connecter</a>
+                            </li>
+                        {% endif %}
                     </ul>
                 </div>
 
-                {# Menu principal #}
+                {# Menu principal : masqué pour l'usager connecté, dont la navigation est celle de son espace #}
+                {% if not en_tete_usager|default(false) %}
                 <nav id="fr-header-main-navigation" class="fr-nav" role="navigation"
                      aria-label="Menu principal" data-fr-js-navigation="true">
                     <ul class="fr-nav__list">
@@ -101,6 +124,7 @@
                         </li>
                     </ul>
                 </nav>
+                {% endif %}
             </div>
         </div>
     </div>

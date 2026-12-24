@@ -19,6 +19,12 @@ class HomeController extends AbstractController
     #[Route('/{extra?}', name: 'requerant_react', requirements: ['extra' => '.*'])]
     public function index(Request $request, EntityManagerInterface $em): Response
     {
+        $usager = $this->getUser();
+
+        if ($usager instanceof Usager && !$usager->estProfilComplet()) {
+            return $this->redirectToRoute('requerant_informations_personnelles');
+        }
+
         return $this->render('requerant/requerant.html.twig');
     }
 

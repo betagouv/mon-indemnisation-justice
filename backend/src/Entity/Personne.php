@@ -35,6 +35,12 @@ class Personne
     #[ORM\Column(length: 255, nullable: true)]
     protected ?string $telephone = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    protected ?string $telephoneFixe = null;
+
+    #[ORM\Column(length: 8, nullable: true)]
+    protected ?string $indicatifTelephone = null;
+
     #[ORM\OneToMany(targetEntity: PersonnePhysique::class, mappedBy: 'personne', cascade: ['persist', 'remove'])]
     protected ?Collection $personnesPhysiques;
 
@@ -166,6 +172,38 @@ class Personne
         $this->telephone = $telephone;
 
         return $this;
+    }
+
+    public function getTelephoneFixe(): ?string
+    {
+        return $this->telephoneFixe;
+    }
+
+    public function setTelephoneFixe(?string $telephoneFixe): self
+    {
+        $this->telephoneFixe = $telephoneFixe;
+
+        return $this;
+    }
+
+    public function getIndicatifTelephone(): ?string
+    {
+        return $this->indicatifTelephone;
+    }
+
+    public function setIndicatifTelephone(?string $indicatifTelephone): self
+    {
+        $this->indicatifTelephone = $indicatifTelephone;
+
+        return $this;
+    }
+
+    /**
+     * Une personne est identifiée dès que sa civilité, son nom et son prénom sont renseignés.
+     */
+    public function estIdentifiee(): bool
+    {
+        return null !== $this->civilite && !empty($this->nom) && !empty($this->prenom);
     }
 
     public function getPersonnesPhysiques(): ?Collection
