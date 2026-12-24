@@ -1,12 +1,13 @@
 import {
   MotDePasseInput,
+  type MotDePasseInputProps,
   type RegleMotDePasse,
 } from "@common/composants/dsfr/champs/MotDePasseInput.tsx";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { Button } from "@codegouvfr/react-dsfr/Button";
 import { Checkbox } from "@codegouvfr/react-dsfr/Checkbox";
 import { Input } from "@codegouvfr/react-dsfr/Input";
-import React from "react";
+import React, { type ComponentType } from "react";
 
 export type { RegleMotDePasse };
 
@@ -43,6 +44,8 @@ type CreationDeCompteProps = {
   libelleSubmit?: string;
   enCours?: boolean;
   regles?: RegleMotDePasse[];
+  /** Champ de mot de passe à utiliser (`MotDePasseInput` par défaut) */
+  champMotDePasse?: ComponentType<MotDePasseInputProps>;
 };
 
 export function CreationDeCompte({
@@ -58,6 +61,7 @@ export function CreationDeCompte({
   libelleSubmit = "Créer mon compte",
   enCours = false,
   regles = REGLES_MOT_DE_PASSE_DEFAUT,
+  champMotDePasse: ChampMotDePasse = MotDePasseInput,
 }: CreationDeCompteProps) {
   return (
     <>
@@ -83,7 +87,7 @@ export function CreationDeCompte({
         />
       )}
 
-      <MotDePasseInput
+      <ChampMotDePasse
         label="Mot de passe"
         regles={regles}
         nativeInputProps={{
@@ -95,7 +99,7 @@ export function CreationDeCompte({
         }}
       />
 
-      <MotDePasseInput
+      <ChampMotDePasse
         label="Confirmation du mot de passe"
         // Signalée dès la saisie, mais seulement une fois la confirmation commencée
         erreur={

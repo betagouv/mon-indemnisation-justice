@@ -8,6 +8,7 @@ import {
   motDePasseValide,
 } from "@common/composants/authentification/CreationDeCompte.tsx";
 import { TuileFranceConnect } from "@common/composants/authentification/EcranFranceConnect.tsx";
+import { MotDePasseDsfr } from "@common/composants/dsfr/champs/MotDePasseDsfr.tsx";
 import { Input } from "@codegouvfr/react-dsfr/Input";
 import React, { useState } from "react";
 
@@ -124,6 +125,7 @@ export function FormulaireCreationCompte({
           onCguOkChange={setCguOk}
           erreur={erreur}
           enCours={enCours}
+          champMotDePasse={MotDePasseDsfr}
         />
       </form>
 
