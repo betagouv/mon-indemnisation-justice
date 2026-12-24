@@ -1,4 +1,5 @@
 import { ContexteUsager } from "@/apps/requerant/routeur/contexte.ts";
+import { libelleCompte } from "@/apps/requerant/services/libelleCompte.ts";
 import { ErreurComposant } from "@/common/composants/erreur/ErreurComposant";
 import "@/style/index.css";
 import Badge from "@codegouvfr/react-dsfr/Badge";
@@ -63,7 +64,7 @@ const EspaceRequerant = () => {
         quickAccessItems={[
           {
             iconId: "fr-icon-account-circle-line",
-            text: `${contexte.usager.personne?.prenom} ${contexte.usager.personne?.nom.toUpperCase()}`,
+            text: libelleCompte(contexte.usager),
             linkProps: {
               href: "",
             },
