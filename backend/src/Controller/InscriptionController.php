@@ -31,6 +31,10 @@ class InscriptionController extends AbstractController
         $this->em->flush();
 
         $request->getSession()->getFlashBag()->add('connexion', $requerant->getEmail());
+        $this->addFlash('compte_valide', [
+            'title' => 'Votre compte est validé',
+            'message' => 'Votre adresse courriel est confirmée : vous pouvez maintenant vous connecter.',
+        ]);
 
         return $this->redirectToRoute('securite_connexion');
     }

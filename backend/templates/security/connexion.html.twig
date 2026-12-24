@@ -255,6 +255,13 @@
     <div class="fr-container fr-mt-3w">
         <h1>Se connecter</h1>
 
+        {% for compteValide in app.flashes('compte_valide') %}
+            <div class="fr-alert fr-alert--success fr-mb-3w">
+                <h2 class="fr-alert__title">{{ compteValide.title }}</h2>
+                <p>{{ compteValide.message }}</p>
+            </div>
+        {% endfor %}
+
         <div class="fr-grid-row fr-grid-row--middle fr-mb-6w fr-connexion">
             <section class="fr-py-2w fr-px-4w">
                 <div class="fr-column fr-column--start">
